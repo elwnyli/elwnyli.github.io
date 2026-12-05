@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>岐黄 · 中医术语查证与对话</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g fill='%23fffdf8' stroke='%232a231c' stroke-width='1.8' stroke-linejoin='round'><path d='M16 14Q11 12 3 13V28Q11 27 16 29Z'/><path d='M16 14Q21 12 29 13V28Q21 27 16 29Z'/></g><g stroke='%232a231c' stroke-width='1.5' stroke-linecap='round' opacity='.6'><line x1='8' y1='16' x2='8' y2='25'/><line x1='12' y1='16' x2='12' y2='26'/><line x1='19.5' y1='18' x2='26' y2='17'/><line x1='19.5' y1='22.5' x2='26' y2='21.5'/></g><path d='M16 14C16 10 17 7 19 5' fill='none' stroke='%239e2b20' stroke-width='1.8' stroke-linecap='round'/><path d='M16.2 11C12 11 10 8.5 9.6 5.2C13 5.6 16 7.6 16.2 11z' fill='%239e2b20'/><path d='M17.4 7.6C19 4 22 2.8 25.2 3.6C23.8 6.6 20.8 8.2 17.4 7.6z' fill='%239e2b20'/></svg>">
+<link rel="stylesheet" href="style.css?v=mobile-20261205">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
+      <path class="logo-page" d="M50 40 Q34 33 12 37 V82 Q33 78 50 85 Z"/>
+      <path class="logo-page" d="M50 40 Q66 33 88 37 V82 Q67 78 50 85 Z"/>
+      <g class="logo-lines">
+        <line x1="21" y1="44" x2="21" y2="72"/><line x1="29" y1="43" x2="29" y2="73"/>
+        <line x1="37" y1="43" x2="37" y2="64"/><line x1="44" y1="45" x2="44" y2="76"/>
+        <line x1="57" y1="47" x2="81" y2="44"/><line x1="57" y1="55" x2="81" y2="52"/>
+        <line x1="57" y1="63" x2="76" y2="61"/><line x1="57" y1="71" x2="81" y2="69"/>
+      </g>
+      <path class="logo-stem" d="M50 40 C49 30 51 20 56 12"/>
+      <path class="logo-leaf" d="M50.5 30 C40 30 35 24 34 15 C44 16 50 21 50.5 30z"/>
+      <path class="logo-leaf" d="M53 20 C58 11 66 8 74 10 C70 18 62 22 53 20z"/>
+    </svg>
+    <h1 class="brand"><span class="brand-mark">岐黄</span> <span class="brand-sub" data-i18n="subtitle">中医术语查证助手</span></h1>
+    <p id="solar-term" class="solar-term"></p>
+    <div class="topbar-actions">
+      <button id="btn-lang" class="icon-btn lang-btn" type="button" data-i18n-aria="ariaLang">EN</button>
+      <button id="btn-theme" class="icon-btn" type="button" data-i18n-aria="ariaTheme">
+        <svg class="lamp" viewBox="0 0 24 24" aria-hidden="true"><path class="lamp-flame" d="M12 3c2.2 2.8 2.2 5 0 6.8C9.8 8 9.8 5.8 12 3z"/><path d="M12 10v3"/><path d="M7 13.5h10l-1.6 3H8.6z"/><path d="M5 19h14"/></svg>
+      </button>
+      <button id="btn-help" class="icon-btn" type="button" data-i18n-aria="ariaHelp">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6"/><path d="M12 16.8v.2"/></svg>
+      </button>
+      <button id="btn-settings" class="icon-btn" type="button" data-i18n-aria="ariaSettings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="layout" class="layout" data-view="search">
+  <!-- 术语检索面板 -->
+  <section class="search-panel" aria-label="术语检索" data-i18n-aria="ariaSearchPanel">
+    <div class="panel-head">
+      <h2 class="panel-title" data-i18n="searchTitle">术语检索</h2>
+    </div>
+    <div class="search-row">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="search-input" type="search" autocomplete="off"
+          placeholder="输入简体/繁体、拼音或英文检索，如：经络 / jing luo / liver fire"
+          aria-label="搜索术语" data-i18n-placeholder="searchPlaceholder" data-i18n-aria="ariaSearch">
+      </div>
+      <select id="category-select" aria-label="按类别筛选" data-i18n-aria="ariaCategory">
+        <option id="cat-all" value="">全部类别</option>
+      </select>
+    </div>
+    <div class="example-row">
+      <span class="example-label" data-i18n="examples">试试：</span>
+      <button type="button" class="chip" data-example="经络">经络</button>
+      <button type="button" class="chip" data-example="肝火">肝火</button>
+      <button type="button" class="chip" data-example="辨证论治">辨证论治</button>
+      <button type="button" class="chip" data-example="liver fire">liver fire</button>
+    </div>
+    <p class="result-count" id="result-count" role="status"></p>
+
+    <div id="results" class="results" aria-label="检索结果" data-i18n-aria="ariaResults"></div>
+    <p id="empty-state" class="empty-state hidden"></p>
+
+    <footer class="footer">
+      <div class="colophon">
+        <p class="colophon-title" data-i18n="footTitle">本站数据出处</p>
+        <p data-i18n="foot1">数据来源：梁昊、吴佳泽、段伦慧、彭清华、胡志希、周小青《中英对照中医药术语数据集》，《中国科学数据》2021, 6(3)。</p>
+        <p data-i18n="foot2">说明：PMPH 对应资料为《中医英语术语（内部草案）》，非正式出版标准；某来源列为空仅表示本数据集中无该记录，不代表原始出版物未收录该术语。</p>
+      </div>
+    </footer>
+  </section>
+
+  <!-- 聊天面板 -->
+  <section id="chat-panel" class="chat-panel" aria-label="术语对话" data-i18n-aria="ariaChat">
+    <div class="panel-head">
+      <h2 class="panel-title" data-i18n="chatTitle">术语对话</h2>
+      <button id="btn-new-chat" class="ghost-btn" type="button" data-i18n="newChat">新对话</button>
+    </div>
+
+    <div id="chat-context" class="chat-context hidden" aria-live="polite"></div>
+
+    <div id="chat-messages" class="chat-messages" role="log" aria-live="polite" aria-label="消息列表" data-i18n-aria="ariaMessages"></div>
+
+    <div class="quick-row">
+      <button type="button" class="chip" data-quick="quick1">这三个译名有什么区别？</button>
+      <button type="button" class="chip" data-quick="quick2">请帮我看这句话怎么译：</button>
+      <button type="button" class="chip" data-quick="quick3">这个词在句中是什么意思？</button>
+    </div>
+    <form id="chat-form" class="chat-form" autocomplete="off">
+      <textarea id="chat-input" class="chat-input" rows="1"
+        placeholder="输入问题，Enter 发送，Shift+Enter 换行"
+        aria-label="输入问题" data-i18n-placeholder="chatPlaceholder" data-i18n-aria="ariaChatInput"></textarea>
+      <button id="btn-send" class="primary-btn send-btn" type="submit" data-i18n="send">发送</button>
+    </form>
+    <p id="chat-status" class="chat-status" role="status"></p>
+    <p class="chat-disclaimer" data-i18n="chatDisclaimer">批注为模型生成内容，需人工核查；仅供翻译参考，不构成标准译名认定。</p>
+  </section>
+</main>
+
+<nav class="mobile-tabs" aria-label="切换检索与对话" data-i18n-aria="ariaTabs">
+  <button type="button" class="tab-btn" data-view-btn="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    <span data-i18n="tabSearch">检索</span>
+  </button>
+  <button type="button" class="tab-btn" data-view-btn="chat">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
+    <span id="tab-chat-label">对话</span>
+  </button>
+</nav>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<div id="help-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+  <div class="modal help-modal">
+    <div class="modal-head">
+      <h2 id="help-title" data-i18n="helpTitle">使用帮助</h2>
+      <button id="btn-help-close" class="ghost-btn" type="button" aria-label="关闭帮助" data-i18n-aria="ariaClose">✕</button>
+    </div>
+    <h3 class="section-title" data-i18n="helpSearch">检索</h3>
+    <p class="help-text" id="search-hint" data-i18n="hint">支持简体、繁体中文、拼音（可省略声调）与英文检索；三个英文译名来源分列显示，并可从结果卡片加入对话。</p>
+    <h3 class="section-title" data-i18n="helpChat">对话</h3>
+    <p class="help-text" id="help-welcome" data-i18n="welcome"></p>
+    <h3 class="section-title" data-i18n="helpSource">来源记录与批注</h3>
+    <p class="help-text" data-i18n="ctxNote"></p>
+    <p class="help-text" data-i18n="chatDisclaimer"></p>
+    <div class="setting-actions">
+      <button id="btn-help-ok" class="primary-btn" type="button" data-i18n="helpOk">知道了</button>
+    </div>
+  </div>
+</div>
+
+<div id="settings-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="settings-title" data-i18n="settings">设置</h2>
+      <button id="btn-settings-close" class="ghost-btn" type="button" aria-label="关闭设置" data-i18n-aria="ariaClose">✕</button>
+    </div>
+
+    <h3 class="section-title" data-i18n="generalSettings">通用</h3>
+    <div class="setting-row">
+      <label for="set-lang" data-i18n="uiLanguage">界面语言</label>
+      <select id="set-lang">
+        <option value="zh">简体中文</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <label for="set-theme" data-i18n="themeSetting">主题</label>
+      <select id="set-theme">
+        <option value="light" data-i18n="themeLight">日间</option>
+        <option value="dark" data-i18n="themeDark">夜读</option>
+      </select>
+    </div>
+
+    <h3 class="section-title" data-i18n="aiSettings">对话模型（可选）</h3>
+    <p class="setting-note" data-i18n="aiSettingsNote">配置后可在聊天窗口连续追问。密钥只保存在您浏览器的 localStorage，不写入网页源码，也不随页面自动发送；您主动发送消息时，密钥、本次问题、当前对话历史及所选词条的来源记录会发送到您填写的 API 地址。不配置时，术语检索与来源对照仍可正常使用。</p>
+    <div class="setting-row">
+      <label for="set-endpoint">API Base URL</label>
+      <input id="set-endpoint" type="text" placeholder="https://api.openai.com/v1">
+    </div>
+    <div class="setting-row">
+      <label for="set-model" data-i18n="model">模型名称</label>
+      <input id="set-model" type="text" placeholder="gpt-4o-mini">
+    </div>
+    <div class="setting-row">
+      <label for="set-apikey">API Key</label>
+      <input id="set-apikey" type="password" autocomplete="off" placeholder="">
+    </div>
+    <div class="setting-actions">
+      <button id="btn-save-settings" class="primary-btn" type="button" data-i18n="save">保存</button>
+      <button id="btn-clear-key" class="ghost-btn" type="button" data-i18n="clearKey">清除密钥</button>
+    </div>
+    <p id="settings-msg" class="settings-msg" role="status"></p>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js?v=mobile-20261205"></script>
+</body>
+</html>
