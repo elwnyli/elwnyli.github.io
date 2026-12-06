@@ -95,6 +95,15 @@
       exported: function (n) { return "已导出 " + n + " 条"; },
       exportHead: ["简体", "繁体", "拼音", "类别", "WHO", "PMPH（内部草案）", "WFCMS", "数据集英文释义", "收藏时间", "词条链接"],
       exportName: "岐黄-我的词表",
+      acuLabel: "编号说明（界面注释，非来源记录）",
+      acuSep: "；",
+      acuItem: function (code, n, g) {
+        var c = code + " " + n + "：";
+        if (g[0] === "m") return c + g[1] + "第 " + n + " 穴" + (g[3] ? "（拼音缩写，即 " + g[3] + " " + n + "）" : "");
+        if (g[0] === "x") return c + g[1] + "第 " + n + " 穴";
+        if (g[0] === "s") return c + g[1] + "第 " + n + " 条标准线";
+        return c + "耳穴·" + g[1] + "第 " + n + " 区";
+      },
       helpSearch: "检索",
       helpChat: "对话",
       helpSource: "来源记录与批注",
@@ -105,7 +114,7 @@
       askAbout: "围绕此术语提问",
       searchTitle: "术语检索",
       searchPlaceholder: "输入简体/繁体、拼音或英文检索，如：经络 / jing luo / liver fire",
-      hint: "支持简体、繁体中文、拼音（可省略声调）与英文检索；三个英文译名来源分列显示，并可从结果卡片加入对话。\n点「收藏」可把词条收进「我的词表」，在那里可导出成表格；点「复制链接」可把词条发给别人，对方打开即定位到该词条。",
+      hint: "支持简体、繁体中文、拼音（可省略声调）与英文检索；三个英文译名来源分列显示，并可从结果卡片加入对话。\n点「收藏」可把词条收进「我的词表」，在那里可导出成表格；点「复制链接」可把词条发给别人，对方打开即定位到该词条。\n穴位译名常写作国际编号（如 BL 57），卡片下方的「编号说明」会注明含义；这是界面注释，不属于来源记录。",
       allCategories: "全部类别",
       noInput: "输入关键词开始检索，或从类别筛选。",
       noResult: "本数据集中未检得此条。",
@@ -299,6 +308,15 @@
       exported: function (n) { return n + " term(s) exported"; },
       exportHead: ["Simplified", "Traditional", "Pinyin", "Category", "WHO", "PMPH (internal draft)", "WFCMS", "Dataset English interpretation", "Saved at", "Term link"],
       exportName: "qihuang-my-list",
+      acuLabel: "Code key (interface note, not a source record)",
+      acuSep: "; ",
+      acuItem: function (code, n, g) {
+        var c = code + " " + n + ": ";
+        if (g[0] === "m") return c + g[2] + ", point " + n + (g[3] ? " (pinyin abbreviation, = " + g[3] + " " + n + ")" : "");
+        if (g[0] === "x") return c + g[2] + ", no. " + n;
+        if (g[0] === "s") return c + g[2] + " line " + n;
+        return c + "auricular point, " + g[2] + " zone " + n;
+      },
       helpSearch: "Search",
       helpChat: "Chat",
       helpSource: "Source records and notes",
@@ -309,7 +327,7 @@
       askAbout: "Ask about this term",
       searchTitle: "Term Search",
       searchPlaceholder: "Search by Chinese, pinyin, or English, e.g. 经络 / jing luo / liver fire",
-      hint: "Search by Simplified/Traditional Chinese, pinyin (tones optional), or English. The three English name sources are listed separately and can be added to the chat.\nClick Save to add a term to My list, which can be exported as a spreadsheet; click Copy link to share a term — the link opens straight to it.",
+      hint: "Search by Simplified/Traditional Chinese, pinyin (tones optional), or English. The three English name sources are listed separately and can be added to the chat.\nClick Save to add a term to My list, which can be exported as a spreadsheet; click Copy link to share a term — the link opens straight to it.\nAcupoint renderings are often written as international codes (e.g. BL 57); the Code key under the card explains them. It is an interface note, not a source record.",
       allCategories: "All categories",
       noInput: "Type a keyword to search, or filter by category.",
       noResult: "No matching record in this dataset.",
@@ -559,6 +577,76 @@
     { key: "wfcms", dot: "dot-wfcms" }
   ];
 
+  /* ---------- 穴位编号说明：界面注释（固定对照表），不是来源记录，不改数据 ---------- */
+  var ACU_GROUPS = {
+    LU: ["m", "手太阴肺经", "Lung Meridian of Hand-Taiyin"],
+    LI: ["m", "手阳明大肠经", "Large Intestine Meridian of Hand-Yangming"],
+    ST: ["m", "足阳明胃经", "Stomach Meridian of Foot-Yangming"],
+    SP: ["m", "足太阴脾经", "Spleen Meridian of Foot-Taiyin"],
+    HT: ["m", "手少阴心经", "Heart Meridian of Hand-Shaoyin"],
+    SI: ["m", "手太阳小肠经", "Small Intestine Meridian of Hand-Taiyang"],
+    BL: ["m", "足太阳膀胱经", "Bladder Meridian of Foot-Taiyang"],
+    KI: ["m", "足少阴肾经", "Kidney Meridian of Foot-Shaoyin"],
+    PC: ["m", "手厥阴心包经", "Pericardium Meridian of Hand-Jueyin"],
+    TE: ["m", "手少阳三焦经", "Triple Energizer Meridian of Hand-Shaoyang"],
+    GB: ["m", "足少阳胆经", "Gallbladder Meridian of Foot-Shaoyang"],
+    LR: ["m", "足厥阴肝经", "Liver Meridian of Foot-Jueyin"],
+    GV: ["m", "督脉", "Governor Vessel"],
+    CV: ["m", "任脉", "Conception Vessel"],
+    DU: ["m", "督脉", "Governor Vessel", "GV"],
+    RN: ["m", "任脉", "Conception Vessel", "CV"],
+    SJ: ["m", "手少阳三焦经", "Triple Energizer Meridian of Hand-Shaoyang", "TE"],
+    LV: ["m", "足厥阴肝经", "Liver Meridian of Foot-Jueyin", "LR"],
+    "EX-HN": ["x", "头颈部奇穴", "extra points of head and neck"],
+    "EX-CA": ["x", "胸腹部奇穴", "extra points of chest and abdomen"],
+    "EX-B": ["x", "背部奇穴", "extra points of back"],
+    "EX-UE": ["x", "上肢奇穴", "extra points of upper extremities"],
+    "EX-LE": ["x", "下肢奇穴", "extra points of lower extremities"],
+    MS: ["s", "头针", "scalp acupuncture"],
+    HX: ["e", "耳轮", "helix"],
+    SF: ["e", "耳舟", "scapha"],
+    AH: ["e", "对耳轮", "antihelix"],
+    TF: ["e", "三角窝", "triangular fossa"],
+    TG: ["e", "耳屏", "tragus"],
+    AT: ["e", "对耳屏", "antitragus"],
+    CO: ["e", "耳甲", "concha"],
+    LO: ["e", "耳垂", "ear lobe"],
+    P: ["e", "耳背", "posterior surface of the auricle"],
+    R: ["e", "耳根", "auricular root"],
+  };
+  var ACU_RE = /\b(EX-(?:HN|CA|B|UE|LE)|LU|LI|ST|SP|HT|SI|BL|KI|PC|TE|GB|LR|GV|CV|DU|RN|SJ|LV|MS|HX|SF|AH|TF|TG|AT|CO|LO|P|R)[ -]?(\d{1,3})(?!\d)/g;
+  function acuNotes(r) {
+    var out = [], seen = {};
+    [r.who, r.pmph, r.wfcms].forEach(function (v) {
+      var m;
+      ACU_RE.lastIndex = 0;
+      while ((m = ACU_RE.exec(v || ""))) {
+        var code = m[1] + " " + Number(m[2]);
+        if (seen[code]) continue;
+        seen[code] = true;
+        out.push(t("acuItem")(m[1], Number(m[2]), ACU_GROUPS[m[1]]));
+      }
+    });
+    return out;
+  }
+  function acuNoteHtml(r) {
+    var notes = acuNotes(r);
+    if (!notes.length) return "";
+    return '<div class="acu-line"><span class="acu-tag">' + esc(t("acuLabel")) + "</span>" + esc(notes.join(t("acuSep"))) + "</div>";
+  }
+  function acuNoteNode(r) {
+    var notes = acuNotes(r);
+    if (!notes.length) return null;
+    var line = document.createElement("div");
+    line.className = "acu-line";
+    var tag = document.createElement("span");
+    tag.className = "acu-tag";
+    tag.textContent = t("acuLabel");
+    line.appendChild(tag);
+    line.appendChild(document.createTextNode(notes.join(t("acuSep"))));
+    return line;
+  }
+
   function sourceRowsHtml(r) {
     return '<div class="src-list">' + SOURCES.map(function (s) {
       var v = r[s.key];
@@ -568,7 +656,7 @@
       return '<div class="src-row">' + tag + '<span class="src-en">' + esc(v) + "</span>" +
         '<span class="row-acts"><button type="button" class="copy-btn ipa-btn" aria-expanded="false" data-ipa="' + esc(v) + '">' + esc(t("ipa")) + "</button>" +
         '<button type="button" class="copy-btn" data-copy="' + esc(v) + '">' + esc(t("copy")) + "</button></span></div>";
-    }).join("") + "</div>";
+    }).join("") + acuNoteHtml(r) + "</div>";
   }
 
   /* ---------- 我的词表（收藏）：只存词条编号与收藏时间，存在本浏览器 localStorage ---------- */
@@ -1150,6 +1238,8 @@
       }
       list.appendChild(row);
     });
+    var acu = acuNoteNode(r);
+    if (acu) list.appendChild(acu);
     return list;
   }
 
