@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>岐黄 · 中医术语查证与对话</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g fill='%23fffdf8' stroke='%232a231c' stroke-width='1.8' stroke-linejoin='round'><path d='M16 14Q11 12 3 13V28Q11 27 16 29Z'/><path d='M16 14Q21 12 29 13V28Q21 27 16 29Z'/></g><g stroke='%232a231c' stroke-width='1.5' stroke-linecap='round' opacity='.6'><line x1='8' y1='16' x2='8' y2='25'/><line x1='12' y1='16' x2='12' y2='26'/><line x1='19.5' y1='18' x2='26' y2='17'/><line x1='19.5' y1='22.5' x2='26' y2='21.5'/></g><path d='M16 14C16 10 17 7 19 5' fill='none' stroke='%239e2b20' stroke-width='1.8' stroke-linecap='round'/><path d='M16.2 11C12 11 10 8.5 9.6 5.2C13 5.6 16 7.6 16.2 11z' fill='%239e2b20'/><path d='M17.4 7.6C19 4 22 2.8 25.2 3.6C23.8 6.6 20.8 8.2 17.4 7.6z' fill='%239e2b20'/></svg>">
-<link rel="stylesheet" href="style.css?v=gear-20261206">
+<link rel="stylesheet" href="style.css?v=stats-20261206">
 </head>
 <body>
 <header class="topbar">
@@ -56,6 +56,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M8 11h8M8 14h8M8 17h5"/></svg>
           <span data-i18n="batch">批量查词</span>
         </button>
+        <button id="btn-stats" class="ghost-btn batch-btn" type="button" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M10 20V4M15 20v-7M20 20v-11"/></svg>
+          <span data-i18n="stats">译名统计</span>
+        </button>
         <button id="btn-favs" class="ghost-btn fav-list-btn" type="button" aria-pressed="false">
           <span class="fav-seal" aria-hidden="true">录</span>
           <span data-i18n="myList">我的词表</span>
@@ -97,6 +101,14 @@
       <button type="button" class="chip" data-example="肝火">肝火</button>
       <button type="button" class="chip" data-example="辨证论治">辨证论治</button>
       <button type="button" class="chip" data-example="liver fire">liver fire</button>
+    </div>
+    <div id="stat-bar" class="fav-bar stat-bar hidden">
+      <span id="stat-bar-text"></span>
+      <span class="fav-bar-btns">
+        <button id="btn-stat-back" class="ghost-btn" type="button" data-i18n="statBack">返回统计</button>
+        <button id="btn-stat-export-list" class="ghost-btn" type="button" data-i18n="exportCsv">导出表格</button>
+        <button id="btn-stat-clear" class="ghost-btn" type="button" data-i18n="statClear">取消筛选</button>
+      </span>
     </div>
     <div id="fav-bar" class="fav-bar hidden">
       <span data-i18n="favNote">词表只保存在本浏览器里，不会上传。</span>
@@ -205,6 +217,49 @@
   </div>
 </div>
 
+<div id="stats-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+  <div class="modal stats-modal viz-root">
+    <div class="modal-head">
+      <h2 id="stats-title" data-i18n="statsTitle">译名差异统计</h2>
+      <button id="btn-stats-close" class="ghost-btn" type="button" aria-label="关闭" data-i18n-aria="ariaClose">✕</button>
+    </div>
+    <p id="stats-lead" class="stats-lead"></p>
+
+    <h3 class="section-title" data-i18n="statOverall">总体</h3>
+    <div id="stat-seg" class="seg-tall" role="group" data-i18n-aria="statOverall" aria-label="总体"></div>
+    <div id="stat-legend" class="stat-legend"></div>
+
+    <h3 class="section-title stat-cat-head"><span data-i18n="statByCat">按类别</span>
+      <span class="stat-sort">
+        <button type="button" data-stat-sort="diff" data-i18n="statSortDiff">按「译名不同」占比</button>
+        <button type="button" data-stat-sort="n" data-i18n="statSortN">按词条数</button>
+        <button type="button" data-stat-sort="orig" data-i18n="statSortOrig">按数据集顺序</button>
+      </span>
+    </h3>
+    <div class="stat-table-wrap">
+      <table class="stat-table">
+        <thead><tr>
+          <th data-i18n="statColCat">类别</th><th class="st-num" data-i18n="statColN">词条</th><th class="st-bar" data-i18n="statColDist">分布</th>
+          <th class="st-num"><i class="swatch seg-diff"></i><span data-i18n="statS_diff">不同</span></th>
+          <th class="st-num"><i class="swatch seg-only"></i><span data-i18n="statS_only">仅一家</span></th>
+          <th class="st-num"><i class="swatch seg-same"></i><span data-i18n="statS_same">一致</span></th>
+          <th class="st-num st-col-none"><i class="swatch seg-none"></i><span data-i18n="statS_none">均无</span></th>
+        </tr></thead>
+        <tbody id="stat-table-body"></tbody>
+      </table>
+    </div>
+
+    <h3 class="section-title" data-i18n="statPairs">两两比较</h3>
+    <div id="stat-pairs" class="stat-pairs"></div>
+    <p id="stat-cover" class="stat-note"></p>
+    <p id="stat-defs" class="stat-note"></p>
+    <div class="setting-actions">
+      <button id="btn-stats-export" class="ghost-btn" type="button" data-i18n="statExport">导出统计表</button>
+    </div>
+    <div id="stat-tip" class="stat-tip hidden" role="tooltip"></div>
+  </div>
+</div>
+
 <div id="help-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
   <div class="modal help-modal">
     <div class="modal-head">
@@ -288,6 +343,6 @@
 
 <script src="data.js"></script>
 <script src="ipa.js"></script>
-<script src="app.js?v=gear-20261206"></script>
+<script src="app.js?v=stats-20261206"></script>
 </body>
 </html>

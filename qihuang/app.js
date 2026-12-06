@@ -25,6 +25,7 @@
     query: "",
     category: "",
     favView: false,   // 检索区是否只看「我的词表」
+    statFilter: "",   // 统计页点进来的「译名情况」筛选：diff / only / same / none
   };
   var chat = {
     messages: [],   // {role:'user'|'assistant'|'notice'|'error'|'context', content, term?}
@@ -95,6 +96,38 @@
       exported: function (n) { return "已导出 " + n + " 条"; },
       exportHead: ["简体", "繁体", "拼音", "类别", "WHO", "PMPH（内部草案）", "WFCMS", "数据集英文释义", "收藏时间", "词条链接"],
       exportName: "岐黄-我的词表",
+      stats: "译名统计",
+      statsTitle: "译名差异统计",
+      statsLead: function (n) { return "本数据集共 " + n + " 条术语，比较 WHO、PMPH（内部草案）、WFCMS 三家的英文译名。点任意色块或数字，即可列出对应词条。"; },
+      stat_diff: "译名不同",
+      stat_only: "仅一家有记录",
+      stat_same: "各家一致",
+      stat_none: "三家均无记录",
+      statS_diff: "不同", statS_only: "仅一家", statS_same: "一致", statS_none: "均无",
+      statUnit: "条",
+      statDefs: "口径：「译名不同」指至少两家有记录且写法不同；「各家一致」指有记录的各家（至少两家）写法完全相同；比较为逐字比较，大小写、冠词、单复数、标点不同都算不同。空值只表示本数据集无记录，不代表原始出版物未收录。",
+      statOverall: "总体",
+      statByCat: "按类别",
+      statSortDiff: "按「译名不同」占比",
+      statSortN: "按词条数",
+      statSortOrig: "按数据集顺序",
+      statColCat: "类别",
+      statColN: "词条",
+      statColDist: "分布",
+      statPairs: "两两比较：两家都有记录时，写法完全相同的比例",
+      statPairTip: function (a, b) { return a + " 与 " + b + " 相同"; },
+      statPairSub: function (both, same) { return "两家都有记录 " + both + " 条，其中相同 " + same + " 条"; },
+      statCover: function (w, p, f, n) { return "各家收录：WHO " + w + " 条（" + pct(w, n) + "%），PMPH " + p + " 条（" + pct(p, n) + "%），WFCMS " + f + " 条（" + pct(f, n) + "%）。"; },
+      statExport: "导出统计表",
+      statExported: "已导出统计表",
+      statCsvName: "岐黄-译名统计",
+      statCsvHead: ["类别", "词条数", "译名不同", "译名不同占比", "仅一家有记录", "各家一致", "三家均无记录"],
+      statCsvPairHead: ["两两比较", "两家都有记录", "写法相同", "相同比例"],
+      statAll: "全部",
+      statFilterLabel: function (k, cn) { return "统计筛选：" + (cn ? cn + " · " : "") + k; },
+      statBack: "返回统计",
+      statClear: "取消筛选",
+      statListName: "岐黄-统计词条",
       backupTitle: "备份与换设备",
       backupNote: "「我的词表」和「查询历史」只存在本浏览器里。可导出成一个备份文件，在另一台设备或浏览器里导入即可恢复；导入会与现有内容合并，不会删除任何内容。备份文件不包含 API Key，也不会上传。",
       backupExport: "导出备份",
@@ -186,6 +219,7 @@
         search: ["查术语", "输入中文、拼音或英文，对照 WHO、PMPH、WFCMS 三家英文译名，不需要任何设置"],
         batch: ["批量查词", "粘贴一整段中文，一次找出其中所有术语和译名"],
         favs: ["我的词表", "收藏常用词条，可导出成表格"],
+        stats: ["译名统计", "三家译名的异同一览，按类别比较，点数字即列出词条"],
         history: ["查询历史", "按日期、类别、词条找回以前的提问"],
         chat: ["围绕词条提问", "可选：在设置里填一个 API Key 即可（默认深度求索 DeepSeek）"],
         help: ["使用帮助", "音标、复制链接、穴位编号等全部说明"],
@@ -364,6 +398,38 @@
       exported: function (n) { return n + " term(s) exported"; },
       exportHead: ["Simplified", "Traditional", "Pinyin", "Category", "WHO", "PMPH (internal draft)", "WFCMS", "Dataset English interpretation", "Saved at", "Term link"],
       exportName: "qihuang-my-list",
+      stats: "Statistics",
+      statsTitle: "Rendering statistics",
+      statsLead: function (n) { return "This dataset has " + n + " terms. The English renderings from WHO, PMPH (internal draft) and WFCMS are compared. Click any block or number to list those terms."; },
+      stat_diff: "Renderings differ",
+      stat_only: "Only one source",
+      stat_same: "All recorded agree",
+      stat_none: "No source",
+      statS_diff: "Differ", statS_only: "One", statS_same: "Agree", statS_none: "None",
+      statUnit: "",
+      statDefs: "Definitions: 'Renderings differ' means at least two sources have a record and they are not identical; 'All recorded agree' means every source with a record (at least two) has exactly the same form. Comparison is character by character, so differences in capitalisation, articles, singular/plural or punctuation count. An empty field only means this dataset has no record, not that the original publication lacks the term.",
+      statOverall: "Overall",
+      statByCat: "By category",
+      statSortDiff: "By share differing",
+      statSortN: "By number of terms",
+      statSortOrig: "Dataset order",
+      statColCat: "Category",
+      statColN: "Terms",
+      statColDist: "Split",
+      statPairs: "Pairwise: when both sources have a record, the share that is identical",
+      statPairTip: function (a, b) { return a + " and " + b + " identical"; },
+      statPairSub: function (both, same) { return both + " with both records, " + same + " identical"; },
+      statCover: function (w, p, f, n) { return "Coverage: WHO " + w + " (" + pct(w, n) + "%), PMPH " + p + " (" + pct(p, n) + "%), WFCMS " + f + " (" + pct(f, n) + "%)."; },
+      statExport: "Export table",
+      statExported: "Statistics exported",
+      statCsvName: "qihuang-statistics",
+      statCsvHead: ["Category", "Terms", "Renderings differ", "Share differing", "Only one source", "All recorded agree", "No source"],
+      statCsvPairHead: ["Pair", "Both recorded", "Identical", "Share identical"],
+      statAll: "All",
+      statFilterLabel: function (k, cn) { return "Statistics filter: " + (cn ? cn + " · " : "") + k; },
+      statBack: "Back to statistics",
+      statClear: "Clear filter",
+      statListName: "qihuang-statistics-terms",
       backupTitle: "Backup and devices",
       backupNote: "My list and query history are kept only in this browser. Export them as one backup file and import it on another device or browser to restore them; importing merges with what is already there and deletes nothing. The backup does not include your API key and is never uploaded.",
       backupExport: "Export backup",
@@ -455,6 +521,7 @@
         search: ["Search terms", "Type Chinese, pinyin or English to compare the WHO, PMPH and WFCMS renderings. No setup needed"],
         batch: ["Batch lookup", "Paste a whole Chinese passage to list every term and its renderings"],
         favs: ["My list", "Save terms you use often and export them as a spreadsheet"],
+        stats: ["Rendering statistics", "How the three sources agree, by category; click a number to list the terms"],
         history: ["Query history", "Find earlier questions by date, category or term"],
         chat: ["Ask about a term", "Optional: just enter an API key in Settings (DeepSeek by default)"],
         help: ["Help", "IPA, sharing links, acupoint codes and more"],
@@ -962,6 +1029,213 @@
     if (sec && sec.scrollIntoView) sec.scrollIntoView({ block: "start" });
   }
 
+  /* ---------- 译名差异统计：只用本地数据集计算，不改数据 ---------- */
+  var STAT_KEYS = ["diff", "only", "same", "none"];
+  // 与 renderingStatus 同一口径：有记录的来源逐字比较（含大小写与标点）
+  function statusCode(r) {
+    var have = [r.who, r.pmph, r.wfcms].filter(function (v) { return v; });
+    if (!have.length) return "none";
+    if (have.length === 1) return "only";
+    for (var i = 1; i < have.length; i++) if (have[i] !== have[0]) return "diff";
+    return "same";
+  }
+  var STATS = null;
+  function computeStats() {
+    if (STATS) return STATS;
+    var total = { n: 0, diff: 0, only: 0, same: 0, none: 0 }, cats = [], byCat = {};
+    var cover = { who: 0, pmph: 0, wfcms: 0 };
+    var pairs = [["who", "pmph"], ["who", "wfcms"], ["pmph", "wfcms"]].map(function (p) { return { a: p[0], b: p[1], both: 0, same: 0 }; });
+    TERMS.forEach(function (r) {
+      var k = statusCode(r);
+      total.n += 1; total[k] += 1;
+      if (!byCat[r.cn]) { byCat[r.cn] = { cn: r.cn, n: 0, diff: 0, only: 0, same: 0, none: 0 }; cats.push(byCat[r.cn]); }
+      byCat[r.cn].n += 1; byCat[r.cn][k] += 1;
+      ["who", "pmph", "wfcms"].forEach(function (f) { if (r[f]) cover[f] += 1; });
+      pairs.forEach(function (p) { if (r[p.a] && r[p.b]) { p.both += 1; if (r[p.a] === r[p.b]) p.same += 1; } });
+    });
+    STATS = { total: total, cats: cats, cover: cover, pairs: pairs };
+    return STATS;
+  }
+  function pct(a, b) { return b ? Math.round(a / b * 1000) / 10 : 0; }
+  function pctText(a, b) { var v = pct(a, b); return (a > 0 && v === 0 ? "<0.1" : String(v)) + "%"; }
+  function nUnit(n) { return n + (t("statUnit") ? " " + t("statUnit") : ""); }
+  var statsUI = { sort: "diff" };
+  function statTip(el, label, value) { el.setAttribute("data-tip-label", label); el.setAttribute("data-tip-value", value); el.setAttribute("aria-label", value + " " + label); }
+  function renderStats() {
+    var S = computeStats(), T = S.total;
+    $("stats-lead").textContent = t("statsLead")(T.n);
+    // 1. 总体：高分段条
+    var seg = $("stat-seg");
+    seg.innerHTML = "";
+    STAT_KEYS.forEach(function (k) {
+      if (!T[k]) return;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "seg-block seg-" + k;
+      b.style.flexGrow = String(T[k]);
+      b.setAttribute("data-stat", k);
+      var share = pct(T[k], T.n);
+      if (share >= 8) { var lab = document.createElement("span"); lab.textContent = share + "%"; b.appendChild(lab); }
+      statTip(b, t("stat_" + k), nUnit(T[k]) + "（" + pctText(T[k], T.n) + "）");
+      seg.appendChild(b);
+    });
+    var leg = $("stat-legend");
+    leg.innerHTML = "";
+    STAT_KEYS.forEach(function (k) {
+      var it = document.createElement("button");
+      it.type = "button";
+      it.className = "legend-item";
+      it.setAttribute("data-stat", k);
+      var sw = document.createElement("i");
+      sw.className = "swatch seg-" + k;
+      it.appendChild(sw);
+      var nm = document.createElement("span");
+      nm.textContent = t("stat_" + k);
+      it.appendChild(nm);
+      var num = document.createElement("b");
+      num.textContent = nUnit(T[k]) + (pct(T[k], T.n) < 8 ? "（" + pctText(T[k], T.n) + "）" : "");
+      it.appendChild(num);
+      leg.appendChild(it);
+    });
+    $("stat-defs").textContent = t("statDefs");
+    // 2. 按类别
+    Array.prototype.forEach.call(document.querySelectorAll("[data-stat-sort]"), function (b) {
+      var on = b.getAttribute("data-stat-sort") === statsUI.sort;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    var cats = S.cats.slice();
+    if (statsUI.sort === "diff") cats.sort(function (a, b) { return b.diff / b.n - a.diff / a.n || b.n - a.n; });
+    else if (statsUI.sort === "n") cats.sort(function (a, b) { return b.n - a.n; });
+    var tb = $("stat-table-body");
+    tb.innerHTML = "";
+    cats.forEach(function (c) {
+      var tr = document.createElement("tr");
+      var td = document.createElement("td");
+      td.className = "st-cat";
+      td.textContent = c.cn;
+      tr.appendChild(td);
+      td = document.createElement("td");
+      td.className = "st-num";
+      td.textContent = String(c.n);
+      tr.appendChild(td);
+      td = document.createElement("td");
+      td.className = "st-bar";
+      var bar = document.createElement("div");
+      bar.className = "seg-thin";
+      STAT_KEYS.forEach(function (k) {
+        if (!c[k]) return;
+        var sp = document.createElement("span");
+        sp.className = "seg-" + k;
+        sp.style.flexGrow = String(c[k]);
+        statTip(sp, c.cn + " · " + t("stat_" + k), nUnit(c[k]) + "（" + pctText(c[k], c.n) + "）");
+        bar.appendChild(sp);
+      });
+      td.appendChild(bar);
+      tr.appendChild(td);
+      STAT_KEYS.forEach(function (k) {
+        var cell = document.createElement("td");
+        cell.className = "st-num st-col-" + k;
+        if (c[k]) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "st-link";
+          b.setAttribute("data-stat", k);
+          b.setAttribute("data-cat", c.cn);
+          b.textContent = c[k] + (k === "diff" ? "（" + pct(c[k], c.n) + "%）" : "");
+          b.setAttribute("aria-label", c.cn + " " + t("stat_" + k) + " " + c[k]);
+          cell.appendChild(b);
+        } else cell.textContent = "0";
+        tr.appendChild(cell);
+      });
+      tb.appendChild(tr);
+    });
+    // 3. 两两比较与收录情况
+    var pr = $("stat-pairs");
+    pr.innerHTML = "";
+    S.pairs.slice().sort(function (a, b) { return b.same / b.both - a.same / a.both; }).forEach(function (p) {
+      var row = document.createElement("div");
+      row.className = "pair-row";
+      var nm = document.createElement("span");
+      nm.className = "pair-name";
+      nm.textContent = t(p.a) + " — " + t(p.b);
+      row.appendChild(nm);
+      var track = document.createElement("div");
+      track.className = "pair-track";
+      var fill = document.createElement("div");
+      fill.className = "pair-fill";
+      fill.style.width = pct(p.same, p.both) + "%";
+      statTip(fill, t("statPairTip")(t(p.a), t(p.b)), pct(p.same, p.both) + "%（" + p.same + " / " + p.both + "）");
+      track.appendChild(fill);
+      row.appendChild(track);
+      var val = document.createElement("span");
+      val.className = "pair-val";
+      val.textContent = pct(p.same, p.both) + "%";
+      row.appendChild(val);
+      var sub = document.createElement("span");
+      sub.className = "pair-sub";
+      sub.textContent = t("statPairSub")(p.both, p.same);
+      row.appendChild(sub);
+      pr.appendChild(row);
+    });
+    $("stat-cover").textContent = t("statCover")(S.cover.who, S.cover.pmph, S.cover.wfcms, T.n);
+  }
+  function openStats() {
+    closeIntro();
+    renderStats();
+    $("stats-modal").classList.remove("hidden");
+  }
+  function closeStats() { $("stats-modal").classList.add("hidden"); hideTip(); }
+  // 从统计页点进来：结果区按「译名情况」（及类别）筛选
+  function applyStatFilter(k, cn) {
+    closeStats();
+    if (batch.on) setBatchMode(false);
+    state.favView = false;
+    state.statFilter = k;
+    state.category = cn || "";
+    $("category-select").value = state.category;
+    state.query = "";
+    $("search-input").value = "";
+    updateFavButton();
+    renderResults();
+    setView("search");
+    var sp = document.querySelector(".search-panel");
+    if (sp) sp.scrollTop = 0;
+  }
+  function clearStatFilter() { state.statFilter = ""; renderResults(); }
+  function exportStats() {
+    var S = computeStats(), T = S.total;
+    var head = t("statCsvHead");
+    var rows = [head];
+    rows.push([t("statAll"), T.n, T.diff, pct(T.diff, T.n) + "%", T.only, T.same, T.none]);
+    S.cats.forEach(function (c) { rows.push([c.cn, c.n, c.diff, pct(c.diff, c.n) + "%", c.only, c.same, c.none]); });
+    rows.push([]);
+    rows.push(t("statCsvPairHead"));
+    S.pairs.forEach(function (p) { rows.push([t(p.a) + " — " + t(p.b), p.both, p.same, pct(p.same, p.both) + "%"]); });
+    rows.push([]);
+    rows.push([t("statDefs")]);
+    var csv = "\ufeff" + rows.map(function (row) { return row.map(csvCell).join(","); }).join("\r\n") + "\r\n";
+    downloadFile(csv, t("statCsvName") + "-" + dateStamp() + ".csv", "text/csv;charset=utf-8");
+    showToast(t("statExported"));
+    return csv;
+  }
+  // 悬停 / 键盘聚焦提示：数值在前，名称在后；全部用 textContent
+  function showTip(el) {
+    var tip = $("stat-tip");
+    tip.innerHTML = "";
+    var v = document.createElement("b");
+    v.textContent = el.getAttribute("data-tip-value");
+    var l = document.createElement("span");
+    l.textContent = el.getAttribute("data-tip-label");
+    tip.appendChild(v);
+    tip.appendChild(l);
+    tip.classList.remove("hidden");
+    var r = el.getBoundingClientRect(), box = $("stats-modal").querySelector(".stats-modal").getBoundingClientRect();
+    tip.style.left = Math.max(4, Math.min(r.left - box.left + r.width / 2, box.width - 4)) + "px";
+    tip.style.top = (r.top - box.top + $("stats-modal").querySelector(".stats-modal").scrollTop - 6) + "px";
+  }
+  function hideTip() { var tip = $("stat-tip"); if (tip) tip.classList.add("hidden"); }
+
   /* ---------- 词条链接：地址栏 #t=编号；打开带编号的链接即定位到该词条 ---------- */
   function pageBase() { return location.href.split(/[?#]/)[0]; }
   function termLink(r) { return pageBase() + "#t=" + encodeURIComponent(r.id); }
@@ -981,6 +1255,7 @@
     if (!r) { showToast(t("linkBad")); syncHash(); return false; }
     if (batch.on) setBatchMode(false);
     state.favView = false;
+    state.statFilter = "";
     state.category = "";
     $("category-select").value = "";
     $("search-input").value = r.s;
@@ -992,7 +1267,7 @@
   }
 
   function renderResults() {
-    if (batch.on) { $("fav-bar").classList.add("hidden"); renderBatchResults(); return; }
+    if (batch.on) { $("fav-bar").classList.add("hidden"); $("stat-bar").classList.add("hidden"); renderBatchResults(); return; }
     var results = $("results");
     var emptyState = $("empty-state");
     var countEl = $("result-count");
@@ -1010,11 +1285,16 @@
     if (state.category) {
       list = (list || TERMS).filter(function (r) { return r.cn === state.category; });
     }
+    if (state.statFilter) {
+      list = (list || TERMS).filter(function (r) { return statusCode(r) === state.statFilter; });
+    }
+    $("stat-bar").classList.toggle("hidden", !state.statFilter);
+    if (state.statFilter) $("stat-bar-text").textContent = t("statFilterLabel")(t("stat_" + state.statFilter), state.category);
     $("fav-bar").classList.toggle("hidden", !favs);
     $("btn-export").disabled = !(list && list.length);
     lastShownList = list || [];
 
-    if (!favs && !state.query && !state.category) {
+    if (!favs && !state.query && !state.category && !state.statFilter) {
       countEl.textContent = "";
       emptyState.textContent = t("noInput");
       emptyState.classList.remove("hidden");
@@ -1901,7 +2181,8 @@
   function goHome() {
     closeSettings(); closeHelp(); closeHistoryPanel();
     clearChat(true);
-    state.query = ""; state.category = ""; state.favView = false;
+    state.query = ""; state.category = ""; state.favView = false; state.statFilter = "";
+    closeStats();
     $("batch-input").value = ""; batch.result = null;
     if (batch.on) setBatchMode(false);
     $("search-input").value = "";
@@ -2140,6 +2421,7 @@
     renderSolarTerm();
     if (!$("history-panel").classList.contains("hidden")) renderHistory();
     if (!$("intro-modal").classList.contains("hidden")) renderIntro();
+    if (!$("stats-modal").classList.contains("hidden")) renderStats();
     renderResults();
     renderContextBar();
     renderMessages();
@@ -2193,6 +2475,7 @@
     batch: '<path d="M5 4h10l4 4v12H5z"/><path d="M8 11h8M8 14h8M8 17h5"/>',
     favs: '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6M9 13h6"/>',
     history: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    stats: '<path d="M5 20V10M10 20V4M15 20v-7M20 20v-11"/>',
     chat: '<path d="M4 5h16v11H9l-5 4z"/>',
     help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6"/><path d="M12 16.8v.2"/>',
   };
@@ -2200,7 +2483,7 @@
     var box = $("intro-features");
     box.innerHTML = "";
     var f = t("introFeatures");
-    ["search", "batch", "favs", "history", "chat", "help"].forEach(function (k) {
+    ["search", "batch", "favs", "stats", "history", "chat", "help"].forEach(function (k) {
       var b = document.createElement("button");
       b.type = "button";
       b.className = "intro-item";
@@ -2224,6 +2507,7 @@
     if (k === "search") { setView("search"); $("search-input").focus(); }
     else if (k === "batch") { setView("search"); setBatchMode(true); }
     else if (k === "favs") { setView("search"); setFavView(true); }
+    else if (k === "stats") openStats();
     else if (k === "history") { setView("chat"); openHistoryPanel(); }
     else if (k === "chat") { if (hasAIConfig()) { setView("chat"); $("chat-input").focus(); } else openSettings(true); }
     else if (k === "help") openHelp();
@@ -2300,6 +2584,24 @@
     });
     $("btn-batch-favall").addEventListener("click", function () { if (lastShownList.length) favAll(lastShownList); });
     $("btn-batch-export").addEventListener("click", function () { if (lastShownList.length) exportFavs(lastShownList, t("batchExportName")); });
+
+    // 译名统计
+    $("btn-stats").addEventListener("click", openStats);
+    $("btn-stats-close").addEventListener("click", closeStats);
+    $("stats-modal").addEventListener("click", function (e) {
+      if (e.target === $("stats-modal")) { closeStats(); return; }
+      var so = e.target.closest("[data-stat-sort]");
+      if (so) { statsUI.sort = so.getAttribute("data-stat-sort"); renderStats(); return; }
+      var st = e.target.closest("[data-stat]");
+      if (st) applyStatFilter(st.getAttribute("data-stat"), st.getAttribute("data-cat") || "");
+    });
+    $("stats-modal").addEventListener("pointerover", function (e) { var el = e.target.closest("[data-tip-value]"); if (el) showTip(el); else hideTip(); });
+    $("stats-modal").addEventListener("focusin", function (e) { var el = e.target.closest("[data-tip-value]"); if (el) showTip(el); else hideTip(); });
+    $("stats-modal").addEventListener("pointerleave", hideTip);
+    $("btn-stats-export").addEventListener("click", exportStats);
+    $("btn-stat-clear").addEventListener("click", clearStatFilter);
+    $("btn-stat-back").addEventListener("click", openStats);
+    $("btn-stat-export-list").addEventListener("click", function () { if (lastShownList.length) exportFavs(lastShownList, t("statListName")); });
 
     // 备份与换设备
     $("btn-backup-export").addEventListener("click", exportBackup);
@@ -2412,7 +2714,7 @@
       if (e.target === $("settings-modal")) closeSettings();
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") { closeSettings(); closeHelp(); closeIntro(); closeHistoryPanel(); }
+      if (e.key === "Escape") { closeSettings(); closeHelp(); closeIntro(); closeStats(); closeHistoryPanel(); }
     });
 
     $("btn-save-settings").addEventListener("click", function () {

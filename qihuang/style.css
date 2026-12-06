@@ -2,6 +2,8 @@
  * 设计思路：网站像一本古籍——来源记录是“刻本正文”（实线双框、宋体），模型回答是“页边批注”（虚线、毛笔标识）。
  * 明暗主题（日间 / 夜读）由 CSS 变量驱动。 */
 :root {
+  /* 统计图配色：数据可视化参考色板 1–4 号（日间），已用校验脚本对本站纸色背景检查 */
+  --seg-diff: #257de0; --seg-only: #f47230; --seg-same: #00b894; --seg-none: #f2a600;
   --bg: #f6f1e7;
   --paper: #fffdf8;
   --ink: #2a231c;
@@ -23,6 +25,7 @@
   --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
 }
 html[data-theme="dark"] {
+  --seg-diff: #338ced; --seg-only: #e76624; --seg-same: #00a888; --seg-none: #d28e05;
   --bg: #1d1a16;
   --paper: #26221d;
   --ink: #ece4d6;
@@ -345,6 +348,46 @@ html[data-theme="dark"] .lamp .lamp-flame { fill: none; stroke: currentColor; }
 .chat-setup-title { color: var(--ink); font-weight: 600; }
 .chat-setup .ghost-btn { font-size: 0.8rem; padding: 3px 12px; color: var(--zhu); border-color: var(--zhu); }
 
+/* ---------- 译名统计 ---------- */
+.stats-modal { max-width: 880px; position: relative; max-height: 88vh; }
+.stats-lead { font-size: 0.86rem; color: var(--dim); margin: 6px 0 0; }
+.seg-diff { background: var(--seg-diff); } .seg-only { background: var(--seg-only); } .seg-same { background: var(--seg-same); } .seg-none { background: var(--seg-none); }
+.seg-tall { display: flex; gap: 2px; height: 28px; }
+.seg-block { min-width: 3px; border: none; border-radius: 4px; padding: 0 8px; display: flex; align-items: center; color: #fff; font-size: 0.78rem; font-weight: 600; cursor: pointer; overflow: hidden; white-space: nowrap; }
+.seg-block.seg-none { color: #0b0b0b; }
+.seg-block:hover, .seg-block:focus-visible { filter: brightness(1.1); }
+.stat-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; border: none; background: transparent; color: var(--dim); font-size: 0.8rem; padding: 2px 0; cursor: pointer; }
+.legend-item b { color: var(--ink); font-weight: 600; }
+.legend-item:hover span { color: var(--zhu); text-decoration: underline; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+.stat-cat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.stat-sort { display: inline-flex; gap: 2px; background: var(--bg); border-radius: 7px; padding: 2px; }
+.stat-sort button { border: none; background: transparent; color: var(--dim); font-size: 0.74rem; padding: 3px 8px; border-radius: 5px; cursor: pointer; }
+.stat-sort button.active { background: var(--paper); color: var(--zhu); font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
+.stat-table-wrap { overflow-x: auto; }
+.stat-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.stat-table th { text-align: left; font-weight: 600; color: var(--dim); font-size: 0.72rem; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.stat-table th .swatch { margin-right: 4px; vertical-align: -1px; }
+.stat-table td { padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.stat-table .st-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat-table .st-cat { white-space: nowrap; }
+.st-bar { width: 30%; min-width: 90px; }
+.seg-thin { display: flex; gap: 2px; height: 8px; }
+.seg-thin span { min-width: 2px; border-radius: 4px; }
+.st-link { border: none; background: transparent; color: var(--ink); font: inherit; padding: 0; cursor: pointer; text-decoration: underline dotted var(--dim); text-underline-offset: 3px; }
+.st-link:hover { color: var(--zhu); }
+.stat-pairs { display: flex; flex-direction: column; gap: 10px; }
+.pair-row { display: grid; grid-template-columns: 150px 1fr 52px; align-items: center; gap: 4px 10px; font-size: 0.82rem; }
+.pair-track { height: 12px; border-radius: 4px; background: var(--bg); overflow: hidden; }
+.pair-fill { height: 100%; background: var(--seg-diff); border-radius: 0 4px 4px 0; }
+.pair-val { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.pair-sub { grid-column: 2 / -1; font-size: 0.72rem; color: var(--dim); margin-top: -4px; }
+.stat-note { font-size: 0.76rem; color: var(--dim); margin: 10px 0 0; line-height: 1.6; }
+.stat-tip { position: absolute; z-index: 5; transform: translate(-50%, -100%); background: var(--ink); color: var(--paper); border-radius: 7px; padding: 5px 9px; font-size: 0.76rem; pointer-events: none; display: flex; flex-direction: column; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+.stat-tip b { font-size: 0.86rem; }
+.stat-bar { background: var(--zhu-soft); border-style: solid; border-color: var(--zhu); color: var(--zhu); }
+
 /* ---------- 窄屏：底部切换“检索 / 对话”，一次只显示一个 ---------- */
 @media (max-width: 860px) {
   .layout { grid-template-columns: 1fr; padding: 10px 12px; }
@@ -360,6 +403,15 @@ html[data-theme="dark"] .lamp .lamp-flame { fill: none; stroke: currentColor; }
   .topbar-inner { padding: 8px 12px; gap: 8px; }
   .brand-sub { display: none; }
   .home-btn span { display: none; }
+  .panel-head { flex-wrap: wrap; }
+  .stat-table .st-bar, .stat-table .st-col-none { display: none; }
+  .stat-table td, .stat-table th { padding: 4px 4px; }
+  .stat-table .st-cat { white-space: normal; word-break: break-all; min-width: 5em; }
+  .stat-table { font-size: 0.76rem; }
+  .stats-modal { padding: 16px 14px; }
+  .pair-row { grid-template-columns: 1fr 52px; }
+  .pair-row .pair-track { grid-column: 1 / -1; grid-row: 2; }
+  .pair-sub { grid-column: 1 / -1; margin-top: 0; }
   .home-link { gap: 8px; }
   .solar-term { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .topbar-actions { gap: 0; }
