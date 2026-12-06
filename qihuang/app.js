@@ -95,6 +95,24 @@
       exported: function (n) { return "已导出 " + n + " 条"; },
       exportHead: ["简体", "繁体", "拼音", "类别", "WHO", "PMPH（内部草案）", "WFCMS", "数据集英文释义", "收藏时间", "词条链接"],
       exportName: "岐黄-我的词表",
+      batch: "批量查词",
+      batchPlaceholder: "粘贴一段中文原文，自动找出其中的中医术语。Ctrl/⌘+Enter 查找",
+      batchRun: "查找术语",
+      batchExampleBtn: "填入示例",
+      batchExample: "肝火犯肺，症见咳嗽阵作、咳时胸胁胀痛、口苦咽干，治宜清肝泻肺，方用黛蛤散合泻白散加减。",
+      batchClear: "清空",
+      batchSingle: "包括单字术语（如 肝、气、血）",
+      batchNote: "从左到右按最长写法匹配本数据集收录的术语（含繁体与别名）；可能漏找或误找，请以原文语境为准。",
+      batchHint: "在上方粘贴一段中文，点「查找术语」。",
+      batchNone: "这段文字里没有找到本数据集收录的术语。",
+      batchCount: function (k, n, rec) { return "找到 " + k + " 个术语，共出现 " + n + " 次" + (rec !== k ? "（对应 " + rec + " 条记录）" : ""); },
+      batchNoSingle: "；未含单字术语",
+      batchCut: function (m) { return "只查了前 " + m + " 字；"; },
+      batchTimes: function (n) { return "出现 " + n + " 次"; },
+      batchFavAll: "全部收藏",
+      batchExport: "导出表格",
+      batchExportName: "岐黄-批量查词",
+      favAllDone: function (a, had) { return "已收藏 " + a + " 条" + (had ? "（" + had + " 条原来已在词表里）" : ""); },
       acuLabel: "编号说明（界面注释，非来源记录）",
       acuSep: "；",
       acuItem: function (code, n, g) {
@@ -114,7 +132,7 @@
       askAbout: "围绕此术语提问",
       searchTitle: "术语检索",
       searchPlaceholder: "输入简体/繁体、拼音或英文检索，如：经络 / jing luo / liver fire",
-      hint: "支持简体、繁体中文、拼音（可省略声调）与英文检索；三个英文译名来源分列显示，并可从结果卡片加入对话。\n点「收藏」可把词条收进「我的词表」，在那里可导出成表格；点「复制链接」可把词条发给别人，对方打开即定位到该词条。\n穴位译名常写作国际编号（如 BL 57），卡片下方的「编号说明」会注明含义；这是界面注释，不属于来源记录。",
+      hint: "支持简体、繁体中文、拼音（可省略声调）与英文检索；三个英文译名来源分列显示，并可从结果卡片加入对话。\n点「收藏」可把词条收进「我的词表」，在那里可导出成表格；点「复制链接」可把词条发给别人，对方打开即定位到该词条。\n穴位译名常写作国际编号（如 BL 57），卡片下方的「编号说明」会注明含义；这是界面注释，不属于来源记录。\n点「批量查词」可粘贴一整段中文，一次找出其中所有术语及三家译名，可全部收藏或导出表格。",
       allCategories: "全部类别",
       noInput: "输入关键词开始检索，或从类别筛选。",
       noResult: "本数据集中未检得此条。",
@@ -148,6 +166,7 @@
       introLead: "中医术语中英对照查证。选一个功能开始，或直接关掉这个窗口：",
       introFeatures: {
         search: ["查术语", "输入中文、拼音或英文，对照 WHO、PMPH、WFCMS 三家英文译名，不需要任何设置"],
+        batch: ["批量查词", "粘贴一整段中文，一次找出其中所有术语和译名"],
         favs: ["我的词表", "收藏常用词条，可导出成表格"],
         history: ["查询历史", "按日期、类别、词条找回以前的提问"],
         chat: ["围绕词条提问", "可选：在设置里填一个 API Key 即可（默认深度求索 DeepSeek）"],
@@ -327,6 +346,24 @@
       exported: function (n) { return n + " term(s) exported"; },
       exportHead: ["Simplified", "Traditional", "Pinyin", "Category", "WHO", "PMPH (internal draft)", "WFCMS", "Dataset English interpretation", "Saved at", "Term link"],
       exportName: "qihuang-my-list",
+      batch: "Batch lookup",
+      batchPlaceholder: "Paste a Chinese passage to find the TCM terms in it. Ctrl/⌘+Enter to search",
+      batchRun: "Find terms",
+      batchExampleBtn: "Use example",
+      batchExample: "肝火犯肺，症见咳嗽阵作、咳时胸胁胀痛、口苦咽干，治宜清肝泻肺，方用黛蛤散合泻白散加减。",
+      batchClear: "Clear",
+      batchSingle: "Include one-character terms (e.g. 肝, 气, 血)",
+      batchNote: "Terms recorded in this dataset (including traditional forms and alternative names) are matched left to right, longest form first. Some may be missed or mismatched; check them against the context.",
+      batchHint: "Paste a Chinese passage above and click Find terms.",
+      batchNone: "No terms from this dataset were found in the text.",
+      batchCount: function (k, n, rec) { return k + " term(s) found, " + n + " occurrence(s)" + (rec !== k ? " (" + rec + " records)" : ""); },
+      batchNoSingle: "; one-character terms excluded",
+      batchCut: function (m) { return "Only the first " + m + " characters were searched; "; },
+      batchTimes: function (n) { return n + "×"; },
+      batchFavAll: "Save all",
+      batchExport: "Export CSV",
+      batchExportName: "qihuang-batch",
+      favAllDone: function (a, had) { return a + " saved" + (had ? " (" + had + " already in My list)" : ""); },
       acuLabel: "Code key (interface note, not a source record)",
       acuSep: "; ",
       acuItem: function (code, n, g) {
@@ -346,7 +383,7 @@
       askAbout: "Ask about this term",
       searchTitle: "Term Search",
       searchPlaceholder: "Search by Chinese, pinyin, or English, e.g. 经络 / jing luo / liver fire",
-      hint: "Search by Simplified/Traditional Chinese, pinyin (tones optional), or English. The three English name sources are listed separately and can be added to the chat.\nClick Save to add a term to My list, which can be exported as a spreadsheet; click Copy link to share a term — the link opens straight to it.\nAcupoint renderings are often written as international codes (e.g. BL 57); the Code key under the card explains them. It is an interface note, not a source record.",
+      hint: "Search by Simplified/Traditional Chinese, pinyin (tones optional), or English. The three English name sources are listed separately and can be added to the chat.\nClick Save to add a term to My list, which can be exported as a spreadsheet; click Copy link to share a term — the link opens straight to it.\nAcupoint renderings are often written as international codes (e.g. BL 57); the Code key under the card explains them. It is an interface note, not a source record.\nUse Batch lookup to paste a whole Chinese passage and list every term in it with the three renderings; save them all or export them.",
       allCategories: "All categories",
       noInput: "Type a keyword to search, or filter by category.",
       noResult: "No matching record in this dataset.",
@@ -380,6 +417,7 @@
       introLead: "Chinese–English TCM terminology lookup. Pick a feature to start, or just close this window:",
       introFeatures: {
         search: ["Search terms", "Type Chinese, pinyin or English to compare the WHO, PMPH and WFCMS renderings. No setup needed"],
+        batch: ["Batch lookup", "Paste a whole Chinese passage to list every term and its renderings"],
         favs: ["My list", "Save terms you use often and export them as a spreadsheet"],
         history: ["Query history", "Find earlier questions by date, category or term"],
         chat: ["Ask about a term", "Optional: just enter an API key in Settings (DeepSeek by default)"],
@@ -744,12 +782,13 @@
     $("btn-favs").setAttribute("aria-pressed", state.favView ? "true" : "false");
   }
   function setFavView(on) {
+    if (on && batch.on) setBatchMode(false);
     state.favView = !!on;
     updateFavButton();
     renderResults();
   }
   function csvCell(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
-  function exportFavs(list) {
+  function exportFavs(list, baseName) {
     var set = favSet();
     var rows = [t("exportHead")];
     list.forEach(function (r) {
@@ -762,7 +801,7 @@
     });
     var csv = "﻿" + rows.map(function (row) { return row.map(csvCell).join(","); }).join("\r\n") + "\r\n";
     var now = new Date();
-    var name = t("exportName") + "-" + now.getFullYear() + pad2(now.getMonth() + 1) + pad2(now.getDate()) + ".csv";
+    var name = (baseName || t("exportName")) + "-" + now.getFullYear() + pad2(now.getMonth() + 1) + pad2(now.getDate()) + ".csv";
     var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -792,6 +831,7 @@
     try { id = decodeURIComponent(m[1]); } catch (e) { id = ""; }
     var r = TERM_BY_ID[id];
     if (!r) { showToast(t("linkBad")); syncHash(); return false; }
+    if (batch.on) setBatchMode(false);
     state.favView = false;
     state.category = "";
     $("category-select").value = "";
@@ -804,6 +844,7 @@
   }
 
   function renderResults() {
+    if (batch.on) { $("fav-bar").classList.add("hidden"); renderBatchResults(); return; }
     var results = $("results");
     var emptyState = $("empty-state");
     var countEl = $("result-count");
@@ -841,26 +882,167 @@
     emptyState.classList.add("hidden");
 
     var favOn = favs ? inFav : favSet();
-    var shown = list.slice(0, MAX_SHOW);
-    results.innerHTML = shown.map(function (r) {
-      var sel = chat.term && chat.term.id === r.id;
-      var fav = !!favOn[r.id];
-      var h = '<article class="term-card' + (sel ? " is-selected" : "") + (fav ? " is-fav" : "") + '" data-id="' + esc(r.id) + '">';
-      h += '<div class="term-head">';
-      h += '<span class="term-zh">' + esc(r.s) + "</span>";
-      if (r.t && r.t !== r.s) h += '<span class="term-zh-trad">' + esc(r.t) + "</span>";
-      if (r.p) h += '<span class="term-pinyin">' + esc(r.p) + "</span>";
-      if (isExact(r, state.query)) h += '<span class="exact-badge">' + esc(t("exact")) + "</span>";
-      h += '<span class="term-cat">' + iconSvg(iconKey(r.cn), "cat-icon") + esc(r.cn) + "</span>";
-      h += "</div>";
-      h += sourceRowsHtml(r);
-      h += '<div class="card-foot"><span class="fav-stamp" aria-hidden="true">' + esc(t("stamp")) + "</span>" +
-        '<button class="btn-mini" type="button" data-fav="' + esc(r.id) + '" aria-pressed="' + (fav ? "true" : "false") + '">' + esc(fav ? t("faved") : t("fav")) + "</button>" +
-        '<button class="btn-mini" type="button" data-link="' + esc(r.id) + '">' + esc(t("copyLink")) + "</button>" +
-        '<button class="btn-detail" type="button" data-detail="' + esc(r.id) + '">' + esc(t("askAbout")) + "</button></div>";
-      h += "</article>";
-      return h;
+    results.innerHTML = list.slice(0, MAX_SHOW).map(function (r) {
+      return termCardHtml(r, { fav: !!favOn[r.id], exact: isExact(r, state.query) });
     }).join("");
+  }
+
+  /* 词条卡（检索、我的词表、批量查词共用）。所有文本先 esc，数据来自本地数据集 */
+  function termCardHtml(r, o) {
+    var sel = chat.term && chat.term.id === r.id;
+    var h = '<article class="term-card' + (sel ? " is-selected" : "") + (o.fav ? " is-fav" : "") + '" data-id="' + esc(r.id) + '">';
+    h += '<div class="term-head">';
+    h += '<span class="term-zh">' + esc(r.s) + "</span>";
+    if (r.t && r.t !== r.s) h += '<span class="term-zh-trad">' + esc(r.t) + "</span>";
+    if (r.p) h += '<span class="term-pinyin">' + esc(r.p) + "</span>";
+    if (o.exact) h += '<span class="exact-badge">' + esc(t("exact")) + "</span>";
+    if (o.times) h += '<span class="times-badge">' + esc(t("batchTimes")(o.times)) + "</span>";
+    h += '<span class="term-cat">' + iconSvg(iconKey(r.cn), "cat-icon") + esc(r.cn) + "</span>";
+    h += "</div>";
+    h += sourceRowsHtml(r);
+    h += '<div class="card-foot"><span class="fav-stamp" aria-hidden="true">' + esc(t("stamp")) + "</span>" +
+      '<button class="btn-mini" type="button" data-fav="' + esc(r.id) + '" aria-pressed="' + (o.fav ? "true" : "false") + '">' + esc(o.fav ? t("faved") : t("fav")) + "</button>" +
+      '<button class="btn-mini" type="button" data-link="' + esc(r.id) + '">' + esc(t("copyLink")) + "</button>" +
+      '<button class="btn-detail" type="button" data-detail="' + esc(r.id) + '">' + esc(t("askAbout")) + "</button></div>";
+    h += "</article>";
+    return h;
+  }
+
+  /* ---------- 批量查词：粘贴一段中文，按最长匹配从左到右找出数据集收录的术语 ---------- */
+  var BATCH_MAX_CHARS = 20000;
+  var batch = { on: false, single: false, result: null };
+  var BATCH_INDEX = null, BATCH_MAXLEN = 1;
+  // 词条名 → 可匹配的写法：简体与繁体；按「;，、,/」拆开的各个别名；括号里的部分既可省略也可保留（如「针灸(学)」→ 针灸、针灸学）
+  function batchKeys(name) {
+    var out = [];
+    String(name || "").split(/[;；，,、]/).forEach(function (part) {
+      part = part.trim();
+      if (!part) return;
+      var base = part.replace(/[（(\[][^）)\]]*[）)\]]/g, "");
+      var full = part.replace(/[（()）\[\]]/g, "");
+      [base, full].forEach(function (k) {
+        if (/^[\u3400-\u9fff\uf900-\ufaff0-9]+$/.test(k) && /[\u3400-\u9fff\uf900-\ufaff]/.test(k)) out.push(k);
+      });
+    });
+    return out;
+  }
+  function batchIndex() {
+    if (BATCH_INDEX) return BATCH_INDEX;
+    BATCH_INDEX = Object.create(null);
+    TERMS.forEach(function (r) {
+      var seen = {};
+      batchKeys(r.s).concat(batchKeys(r.t)).forEach(function (k) {
+        if (seen[k]) return;
+        seen[k] = true;
+        (BATCH_INDEX[k] = BATCH_INDEX[k] || []).push(r.id);
+        if (k.length > BATCH_MAXLEN) BATCH_MAXLEN = k.length;
+      });
+    });
+    return BATCH_INDEX;
+  }
+  function batchFind(text, single) {
+    var idx = batchIndex();
+    var min = single ? 1 : 2;
+    var spans = [], keyOrder = [], keyCount = {};
+    var i = 0, n = text.length;
+    while (i < n) {
+      var hit = null;
+      for (var L = Math.min(BATCH_MAXLEN, n - i); L >= min; L--) {
+        var k = text.substr(i, L);
+        if (idx[k]) { hit = k; break; }
+      }
+      if (hit) {
+        spans.push({ start: i, end: i + hit.length, key: hit });
+        if (!keyCount[hit]) { keyCount[hit] = 0; keyOrder.push(hit); }
+        keyCount[hit] += 1;
+        i += hit.length;
+      } else i += 1;
+    }
+    var list = [], times = {};
+    keyOrder.forEach(function (k) {
+      idx[k].forEach(function (id) {
+        if (!times[id]) list.push(TERM_BY_ID[id]);
+        times[id] = (times[id] || 0) + keyCount[k];
+      });
+    });
+    return { spans: spans, keys: keyOrder.length, occurrences: spans.length, list: list, times: times, firstId: function (k) { return idx[k][0]; } };
+  }
+  function runBatch() {
+    var text = $("batch-input").value;
+    var cut = text.length > BATCH_MAX_CHARS;
+    if (cut) text = text.slice(0, BATCH_MAX_CHARS);
+    batch.single = $("batch-single").checked;
+    batch.result = text.trim() ? batchFind(text, batch.single) : null;
+    batch.text = text;
+    batch.cut = cut;
+    renderResults();
+  }
+  function renderBatchMarked() {
+    var box = $("batch-marked");
+    box.innerHTML = "";
+    var res = batch.result;
+    if (!res || !res.spans.length) { box.classList.add("hidden"); return; }
+    var pos = 0, text = batch.text;
+    res.spans.forEach(function (sp) {
+      if (sp.start > pos) box.appendChild(document.createTextNode(text.slice(pos, sp.start)));
+      var m = document.createElement("mark");
+      m.textContent = text.slice(sp.start, sp.end);
+      m.setAttribute("data-goto", res.firstId(sp.key));
+      box.appendChild(m);
+      pos = sp.end;
+    });
+    if (pos < text.length) box.appendChild(document.createTextNode(text.slice(pos)));
+    box.classList.remove("hidden");
+  }
+  function renderBatchResults() {
+    var results = $("results"), emptyState = $("empty-state"), countEl = $("result-count");
+    results.innerHTML = "";
+    renderBatchMarked();
+    var res = batch.result;
+    lastShownList = res ? res.list : [];
+    $("batch-bar").classList.toggle("hidden", !(res && res.list.length));
+    if (!res) {
+      countEl.textContent = "";
+      emptyState.textContent = t("batchHint");
+      emptyState.classList.remove("hidden");
+      return;
+    }
+    countEl.textContent = (batch.cut ? t("batchCut")(BATCH_MAX_CHARS) : "") + t("batchCount")(res.keys, res.occurrences, res.list.length) + (batch.single ? "" : t("batchNoSingle"));
+    if (!res.list.length) {
+      emptyState.textContent = t("batchNone");
+      emptyState.classList.remove("hidden");
+      return;
+    }
+    emptyState.classList.add("hidden");
+    var favOn = favSet();
+    results.innerHTML = res.list.slice(0, MAX_SHOW).map(function (r) {
+      return termCardHtml(r, { fav: !!favOn[r.id], times: res.times[r.id] });
+    }).join("");
+  }
+  function setBatchMode(on) {
+    batch.on = !!on;
+    if (batch.on) state.favView = false;
+    $("btn-batch").setAttribute("aria-pressed", batch.on ? "true" : "false");
+    $("batch-box").classList.toggle("hidden", !batch.on);
+    document.querySelector(".search-row").classList.toggle("hidden", batch.on);
+    document.querySelector(".example-row").classList.toggle("hidden", batch.on);
+    if (!batch.on) { $("batch-marked").classList.add("hidden"); $("batch-bar").classList.add("hidden"); }
+    updateFavButton();
+    renderResults();
+    if (batch.on) $("batch-input").focus();
+  }
+  function favAll(list) {
+    var favs = loadFavs(), have = {};
+    favs.forEach(function (f) { have[f.id] = true; });
+    var now = Date.now(), added = 0;
+    list.slice().reverse().forEach(function (r) {
+      if (!have[r.id]) { favs.unshift({ id: r.id, at: now }); have[r.id] = true; added += 1; }
+    });
+    try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch (e) { showToast(t("copyFail")); return; }
+    showToast(t("favAllDone")(added, list.length - added));
+    markFavCards();
+    updateFavButton();
+    renderContextBar();
   }
 
   function markSelectedCard() {
@@ -1564,6 +1746,8 @@
     closeSettings(); closeHelp(); closeHistoryPanel();
     clearChat(true);
     state.query = ""; state.category = ""; state.favView = false;
+    $("batch-input").value = ""; batch.result = null;
+    if (batch.on) setBatchMode(false);
     $("search-input").value = "";
     $("category-select").value = "";
     updateFavButton();
@@ -1846,6 +2030,7 @@
   }
   var INTRO_ICONS = {
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+    batch: '<path d="M5 4h10l4 4v12H5z"/><path d="M8 11h8M8 14h8M8 17h5"/>',
     favs: '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6M9 13h6"/>',
     history: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     chat: '<path d="M4 5h16v11H9l-5 4z"/>',
@@ -1855,7 +2040,7 @@
     var box = $("intro-features");
     box.innerHTML = "";
     var f = t("introFeatures");
-    ["search", "favs", "history", "chat", "help"].forEach(function (k) {
+    ["search", "batch", "favs", "history", "chat", "help"].forEach(function (k) {
       var b = document.createElement("button");
       b.type = "button";
       b.className = "intro-item";
@@ -1877,6 +2062,7 @@
   function introAction(k) {
     closeIntro();
     if (k === "search") { setView("search"); $("search-input").focus(); }
+    else if (k === "batch") { setView("search"); setBatchMode(true); }
     else if (k === "favs") { setView("search"); setFavView(true); }
     else if (k === "history") { setView("chat"); openHistoryPanel(); }
     else if (k === "chat") { if (hasAIConfig()) { setView("chat"); $("chat-input").focus(); } else openSettings(true); }
@@ -1934,6 +2120,26 @@
       var card = e.target.closest(".term-card");
       if (card && !(window.getSelection && String(window.getSelection()).length)) selectTerm(card.getAttribute("data-id"));
     });
+
+    // 批量查词
+    $("btn-batch").addEventListener("click", function () { setBatchMode(!batch.on); });
+    $("btn-batch-run").addEventListener("click", runBatch);
+    $("btn-batch-example").addEventListener("click", function () { $("batch-input").value = t("batchExample"); runBatch(); });
+    $("btn-batch-clear").addEventListener("click", function () { $("batch-input").value = ""; batch.result = null; renderResults(); $("batch-input").focus(); });
+    $("batch-single").addEventListener("change", function () { if (batch.result) runBatch(); });
+    $("batch-input").addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runBatch(); }
+    });
+    $("batch-marked").addEventListener("click", function (e) {
+      var m = e.target.closest("[data-goto]");
+      if (!m) return;
+      var card = document.querySelector('#results .term-card[data-id="' + m.getAttribute("data-goto").replace(/["\\]/g, "") + '"]');
+      if (!card) return;
+      card.scrollIntoView({ block: "center", behavior: "smooth" });
+      card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
+    });
+    $("btn-batch-favall").addEventListener("click", function () { if (lastShownList.length) favAll(lastShownList); });
+    $("btn-batch-export").addEventListener("click", function () { if (lastShownList.length) exportFavs(lastShownList, t("batchExportName")); });
 
     // 我的词表：切换只看收藏 / 导出表格
     $("btn-favs").addEventListener("click", function () { setFavView(!state.favView); });

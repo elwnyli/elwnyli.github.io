@@ -206,6 +206,25 @@ html[data-theme="dark"] .lamp .lamp-flame { fill: none; stroke: currentColor; }
 .term-card.stamping .fav-stamp { animation: press 0.35s ease-out; }
 @keyframes press { 0% { transform: rotate(-8deg) scale(1.5); opacity: 0; } 100% { transform: rotate(-8deg) scale(1); opacity: 0.85; } }
 .fav-list-btn { display: inline-flex; align-items: center; gap: 5px; }
+/* 批量查词 */
+.batch-btn { display: inline-flex; align-items: center; gap: 4px; }
+.batch-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.batch-btn[aria-pressed="true"] { border-color: var(--zhu); color: var(--zhu); background: var(--zhu-soft); }
+.batch-box { display: flex; flex-direction: column; gap: 8px; }
+.batch-input { width: 100%; min-height: 110px; max-height: 40vh; resize: vertical; border: none; box-shadow: inset 0 0 0 1px var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); padding: 10px 12px; font-size: 0.95rem; font-family: var(--serif-zh); line-height: 1.7; }
+.batch-input:focus { outline: none; box-shadow: inset 0 0 0 1.5px var(--zhu); }
+.batch-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.batch-single { font-size: 0.8rem; color: var(--dim); display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.batch-btns { display: inline-flex; gap: 6px; margin-left: auto; }
+.batch-btns .primary-btn { padding: 6px 14px; font-size: 0.88rem; }
+.batch-btns .ghost-btn { font-size: 0.8rem; }
+.batch-note { margin: 0; font-size: 0.74rem; color: var(--dim); }
+.batch-marked { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); font-family: var(--serif-zh); line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow-y: auto; }
+.batch-marked mark { background: var(--zhu-soft); color: var(--zhu); border-bottom: 1.5px solid var(--zhu); padding: 0 1px; cursor: pointer; border-radius: 2px; }
+.times-badge { font-size: 0.68rem; color: var(--dim); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; line-height: 1.5; }
+.term-card.flash { animation: flash 1.2s ease-out; }
+@keyframes flash { 0% { box-shadow: 0 0 0 3px var(--zhu); } 100% { box-shadow: 0 0 0 1px var(--line); } }
+#batch-bar { justify-content: flex-end; }
 .fav-list-btn[aria-pressed="true"] { border-color: var(--zhu); color: var(--zhu); background: var(--zhu-soft); }
 .fav-seal { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border: 1.3px solid var(--zhu); color: var(--zhu); border-radius: 3px; font-family: var(--serif-zh); font-size: 0.62rem; font-weight: 800; line-height: 1; }
 .fav-count { font-size: 0.72rem; color: var(--dim); }
@@ -361,4 +380,5 @@ html[data-theme="dark"] .lamp .lamp-flame { fill: none; stroke: currentColor; }
   .pending .beam { animation: none; }
   .term-card { transition: none; }
   .term-card.stamping .fav-stamp { animation: none; }
+  .term-card.flash { animation: none; }
 }

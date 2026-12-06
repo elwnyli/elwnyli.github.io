@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>岐黄 · 中医术语查证与对话</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g fill='%23fffdf8' stroke='%232a231c' stroke-width='1.8' stroke-linejoin='round'><path d='M16 14Q11 12 3 13V28Q11 27 16 29Z'/><path d='M16 14Q21 12 29 13V28Q21 27 16 29Z'/></g><g stroke='%232a231c' stroke-width='1.5' stroke-linecap='round' opacity='.6'><line x1='8' y1='16' x2='8' y2='25'/><line x1='12' y1='16' x2='12' y2='26'/><line x1='19.5' y1='18' x2='26' y2='17'/><line x1='19.5' y1='22.5' x2='26' y2='21.5'/></g><path d='M16 14C16 10 17 7 19 5' fill='none' stroke='%239e2b20' stroke-width='1.8' stroke-linecap='round'/><path d='M16.2 11C12 11 10 8.5 9.6 5.2C13 5.6 16 7.6 16.2 11z' fill='%239e2b20'/><path d='M17.4 7.6C19 4 22 2.8 25.2 3.6C23.8 6.6 20.8 8.2 17.4 7.6z' fill='%239e2b20'/></svg>">
-<link rel="stylesheet" href="style.css?v=home-20261206">
+<link rel="stylesheet" href="style.css?v=batch-20261206">
 </head>
 <body>
 <header class="topbar">
@@ -51,11 +51,34 @@
   <section class="search-panel" aria-label="术语检索" data-i18n-aria="ariaSearchPanel">
     <div class="panel-head">
       <h2 class="panel-title" data-i18n="searchTitle">术语检索</h2>
-      <button id="btn-favs" class="ghost-btn fav-list-btn" type="button" aria-pressed="false">
-        <span class="fav-seal" aria-hidden="true">录</span>
-        <span data-i18n="myList">我的词表</span>
-        <span id="fav-count" class="fav-count"></span>
-      </button>
+      <div class="head-actions">
+        <button id="btn-batch" class="ghost-btn batch-btn" type="button" aria-pressed="false" aria-controls="batch-box">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M8 11h8M8 14h8M8 17h5"/></svg>
+          <span data-i18n="batch">批量查词</span>
+        </button>
+        <button id="btn-favs" class="ghost-btn fav-list-btn" type="button" aria-pressed="false">
+          <span class="fav-seal" aria-hidden="true">录</span>
+          <span data-i18n="myList">我的词表</span>
+          <span id="fav-count" class="fav-count"></span>
+        </button>
+      </div>
+    </div>
+    <div id="batch-box" class="batch-box hidden">
+      <textarea id="batch-input" class="batch-input" rows="5" placeholder="粘贴一段中文原文，自动找出其中的中医术语。" data-i18n-placeholder="batchPlaceholder" aria-label="批量查词" data-i18n-aria="batch"></textarea>
+      <div class="batch-actions">
+        <label class="batch-single"><input id="batch-single" type="checkbox"> <span data-i18n="batchSingle">包括单字术语（如 肝、气、血）</span></label>
+        <span class="batch-btns">
+          <button id="btn-batch-example" class="ghost-btn" type="button" data-i18n="batchExampleBtn">填入示例</button>
+          <button id="btn-batch-clear" class="ghost-btn" type="button" data-i18n="batchClear">清空</button>
+          <button id="btn-batch-run" class="primary-btn" type="button" data-i18n="batchRun">查找术语</button>
+        </span>
+      </div>
+      <p class="batch-note" data-i18n="batchNote">从左到右按最长写法匹配本数据集收录的术语。</p>
+    </div>
+    <div id="batch-marked" class="batch-marked hidden" aria-live="polite"></div>
+    <div id="batch-bar" class="fav-bar hidden">
+      <button id="btn-batch-favall" class="ghost-btn" type="button" data-i18n="batchFavAll">全部收藏</button>
+      <button id="btn-batch-export" class="ghost-btn" type="button" data-i18n="batchExport">导出表格</button>
     </div>
     <div class="search-row">
       <div class="search-box">
@@ -250,6 +273,6 @@
 
 <script src="data.js"></script>
 <script src="ipa.js"></script>
-<script src="app.js?v=home-20261206"></script>
+<script src="app.js?v=batch-20261206"></script>
 </body>
 </html>
