@@ -145,9 +145,17 @@
       setupText: "查术语不需要任何设置。想围绕词条提问时，在设置里填一个 API Key 即可（默认深度求索 DeepSeek，地址和模型已自动填好）。",
       setupBtn: "去设置",
       introTitle: "欢迎使用岐黄",
-      introText: "在检索框输入中文、拼音或英文，就能查到 WHO、PMPH、WFCMS 三家的英文译名，不需要任何设置。\n对话功能是可选的：需要时点右上角 ⚙ 设置，填一个 API Key 即可（默认深度求索 DeepSeek）。\n收藏、复制链接、音标等更多用法，点右上角「?」查看。",
-      introStart: "开始检索",
-      introMore: "查看完整帮助",
+      introLead: "中医术语中英对照查证。选一个功能开始，或直接关掉这个窗口：",
+      introFeatures: {
+        search: ["查术语", "输入中文、拼音或英文，对照 WHO、PMPH、WFCMS 三家英文译名，不需要任何设置"],
+        favs: ["我的词表", "收藏常用词条，可导出成表格"],
+        history: ["查询历史", "按日期、类别、词条找回以前的提问"],
+        chat: ["围绕词条提问", "可选：在设置里填一个 API Key 即可（默认深度求索 DeepSeek）"],
+        help: ["使用帮助", "音标、复制链接、穴位编号等全部说明"],
+      },
+      introFoot: "这个窗口只显示一次。以后点右上角「?」看帮助，点左上角 logo 或「首页」回到首页。",
+      home: "首页",
+      ariaHome: "回到首页",
       model: "模型名称",
       save: "保存",
       saved: "已保存。",
@@ -369,9 +377,17 @@
       setupText: "Searching terms needs no setup. To ask about a term, just enter an API key in Settings (DeepSeek by default; the address and model are filled in for you).",
       setupBtn: "Open settings",
       introTitle: "Welcome to Qihuang",
-      introText: "Type Chinese, pinyin or English in the search box to see the WHO, PMPH and WFCMS English renderings. No setup needed.\nChat is optional: when you want it, open ⚙ Settings at the top right and enter an API key (DeepSeek by default).\nFor saving terms, copying links, IPA and more, click ? at the top right.",
-      introStart: "Start searching",
-      introMore: "Full help",
+      introLead: "Chinese–English TCM terminology lookup. Pick a feature to start, or just close this window:",
+      introFeatures: {
+        search: ["Search terms", "Type Chinese, pinyin or English to compare the WHO, PMPH and WFCMS renderings. No setup needed"],
+        favs: ["My list", "Save terms you use often and export them as a spreadsheet"],
+        history: ["Query history", "Find earlier questions by date, category or term"],
+        chat: ["Ask about a term", "Optional: just enter an API key in Settings (DeepSeek by default)"],
+        help: ["Help", "IPA, sharing links, acupoint codes and more"],
+      },
+      introFoot: "This window appears only once. Later, click ? at the top right for help, or the logo / Home to come back here.",
+      home: "Home",
+      ariaHome: "Back to home",
       model: "Model name",
       save: "Save",
       saved: "Saved.",
@@ -771,11 +787,11 @@
   }
   function openFromLink() {
     var m = /^#t=([^&]*)/.exec(location.hash || "");
-    if (!m) return;
+    if (!m) return false;
     var id;
     try { id = decodeURIComponent(m[1]); } catch (e) { id = ""; }
     var r = TERM_BY_ID[id];
-    if (!r) { showToast(t("linkBad")); syncHash(); return; }
+    if (!r) { showToast(t("linkBad")); syncHash(); return false; }
     state.favView = false;
     state.category = "";
     $("category-select").value = "";
@@ -784,6 +800,7 @@
     updateFavButton();
     renderResults();
     selectTerm(r.id, true);
+    return true;
   }
 
   function renderResults() {
@@ -1526,7 +1543,7 @@
     renderContextBar();
   }
 
-  function clearChat() {
+  function clearChat(noFocus) {
     chat.requestId += 1;
     chat.messages = [];
     chat.term = null;
@@ -1539,7 +1556,23 @@
     $("chat-input").value = "";
     $("btn-send").disabled = false;
     $("btn-send").textContent = t("send");
-    $("chat-input").focus();
+    if (noFocus !== true) $("chat-input").focus();
+  }
+
+  /* 回到首页：清空检索与当前词条、退出词表、关掉面板（进行中的对话已自动存入历史） */
+  function goHome() {
+    closeSettings(); closeHelp(); closeHistoryPanel();
+    clearChat(true);
+    state.query = ""; state.category = ""; state.favView = false;
+    $("search-input").value = "";
+    $("category-select").value = "";
+    updateFavButton();
+    renderResults();
+    setView("search");
+    var sp = document.querySelector(".search-panel");
+    if (sp) sp.scrollTop = 0;
+    if (!localStorage.getItem("qh_intro_seen")) openIntro();
+    else if (!(window.matchMedia && window.matchMedia("(max-width: 860px)").matches)) $("search-input").focus();
   }
 
   function setStatus(msg) { $("chat-status").textContent = msg; }
@@ -1762,6 +1795,7 @@
     if (!chat.sending) $("btn-send").textContent = t("send");
     renderSolarTerm();
     if (!$("history-panel").classList.contains("hidden")) renderHistory();
+    if (!$("intro-modal").classList.contains("hidden")) renderIntro();
     renderResults();
     renderContextBar();
     renderMessages();
@@ -1810,7 +1844,44 @@
   function updateSetupCard() {
     $("chat-setup").classList.toggle("hidden", hasAIConfig());
   }
-  function openIntro() { $("intro-modal").classList.remove("hidden"); }
+  var INTRO_ICONS = {
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+    favs: '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6M9 13h6"/>',
+    history: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6"/><path d="M12 16.8v.2"/>',
+  };
+  function renderIntro() {
+    var box = $("intro-features");
+    box.innerHTML = "";
+    var f = t("introFeatures");
+    ["search", "favs", "history", "chat", "help"].forEach(function (k) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "intro-item";
+      b.setAttribute("data-intro", k);
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + INTRO_ICONS[k] + "</svg>";   // 固定图形，不含外部文本
+      var txt = document.createElement("span");
+      txt.className = "intro-item-text";
+      var name = document.createElement("b");
+      name.textContent = f[k][0];
+      var desc = document.createElement("small");
+      desc.textContent = f[k][1];
+      txt.appendChild(name);
+      txt.appendChild(desc);
+      b.appendChild(txt);
+      box.appendChild(b);
+    });
+  }
+  function openIntro() { renderIntro(); $("intro-modal").classList.remove("hidden"); }
+  function introAction(k) {
+    closeIntro();
+    if (k === "search") { setView("search"); $("search-input").focus(); }
+    else if (k === "favs") { setView("search"); setFavView(true); }
+    else if (k === "history") { setView("chat"); openHistoryPanel(); }
+    else if (k === "chat") { if (hasAIConfig()) { setView("chat"); $("chat-input").focus(); } else openSettings(true); }
+    else if (k === "help") openHelp();
+  }
   function closeIntro() {
     if ($("intro-modal").classList.contains("hidden")) return;
     $("intro-modal").classList.add("hidden");
@@ -1953,8 +2024,13 @@
     $("btn-settings").addEventListener("click", function () { openSettings(); });
     $("set-provider").addEventListener("change", onProviderChange);
     $("btn-setup").addEventListener("click", function () { openSettings(true); });
-    $("btn-intro-start").addEventListener("click", function () { closeIntro(); $("search-input").focus(); });
-    $("btn-intro-more").addEventListener("click", function () { closeIntro(); openHelp(); });
+    $("intro-features").addEventListener("click", function (e) {
+      var it = e.target.closest("[data-intro]");
+      if (it) introAction(it.getAttribute("data-intro"));
+    });
+    $("btn-intro-close").addEventListener("click", closeIntro);
+    $("btn-home").addEventListener("click", goHome);
+    $("home-link").addEventListener("click", function (e) { e.preventDefault(); goHome(); });
     $("intro-modal").addEventListener("click", function (e) { if (e.target === $("intro-modal")) closeIntro(); });
     $("btn-settings-close").addEventListener("click", closeSettings);
     $("settings-modal").addEventListener("click", function (e) {
@@ -1996,7 +2072,8 @@
   setView("search");
   updateFavButton();
   linkReady = true;
-  openFromLink();
+  var openedByLink = openFromLink();
   updateSetupCard();
-  if (!localStorage.getItem("qh_intro_seen")) openIntro();   // 首次只弹简短欢迎；完整帮助点「?」
+  // 新用户第一次到首页时弹一次功能选择；从分享链接进来的先看词条，回首页时再弹
+  if (!openedByLink && !localStorage.getItem("qh_intro_seen")) openIntro();
 })();

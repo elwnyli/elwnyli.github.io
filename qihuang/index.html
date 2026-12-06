@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>岐黄 · 中医术语查证与对话</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g fill='%23fffdf8' stroke='%232a231c' stroke-width='1.8' stroke-linejoin='round'><path d='M16 14Q11 12 3 13V28Q11 27 16 29Z'/><path d='M16 14Q21 12 29 13V28Q21 27 16 29Z'/></g><g stroke='%232a231c' stroke-width='1.5' stroke-linecap='round' opacity='.6'><line x1='8' y1='16' x2='8' y2='25'/><line x1='12' y1='16' x2='12' y2='26'/><line x1='19.5' y1='18' x2='26' y2='17'/><line x1='19.5' y1='22.5' x2='26' y2='21.5'/></g><path d='M16 14C16 10 17 7 19 5' fill='none' stroke='%239e2b20' stroke-width='1.8' stroke-linecap='round'/><path d='M16.2 11C12 11 10 8.5 9.6 5.2C13 5.6 16 7.6 16.2 11z' fill='%239e2b20'/><path d='M17.4 7.6C19 4 22 2.8 25.2 3.6C23.8 6.6 20.8 8.2 17.4 7.6z' fill='%239e2b20'/></svg>">
-<link rel="stylesheet" href="style.css?v=deepseek-20261206">
+<link rel="stylesheet" href="style.css?v=home-20261206">
 </head>
 <body>
 <header class="topbar">
   <div class="topbar-inner">
+    <a id="home-link" class="home-link" href="./" data-i18n-aria="ariaHome" aria-label="回到首页">
     <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
       <path class="logo-page" d="M50 40 Q34 33 12 37 V82 Q33 78 50 85 Z"/>
       <path class="logo-page" d="M50 40 Q66 33 88 37 V82 Q67 78 50 85 Z"/>
@@ -24,8 +25,13 @@
       <path class="logo-leaf" d="M53 20 C58 11 66 8 74 10 C70 18 62 22 53 20z"/>
     </svg>
     <h1 class="brand"><span class="brand-mark">岐黄</span> <span class="brand-sub" data-i18n="subtitle">中医术语查证助手</span></h1>
+    </a>
     <p id="solar-term" class="solar-term"></p>
     <div class="topbar-actions">
+      <button id="btn-home" class="icon-btn home-btn" type="button" data-i18n-aria="ariaHome" aria-label="回到首页">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/><path d="M10 19v-5h4v5"/></svg>
+        <span data-i18n="home">首页</span>
+      </button>
       <button id="btn-lang" class="icon-btn lang-btn" type="button" data-i18n-aria="ariaLang">EN</button>
       <button id="btn-theme" class="icon-btn" type="button" data-i18n-aria="ariaTheme">
         <svg class="lamp" viewBox="0 0 24 24" aria-hidden="true"><path class="lamp-flame" d="M12 3c2.2 2.8 2.2 5 0 6.8C9.8 8 9.8 5.8 12 3z"/><path d="M12 10v3"/><path d="M7 13.5h10l-1.6 3H8.6z"/><path d="M5 19h14"/></svg>
@@ -160,12 +166,13 @@
 
 <div id="intro-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="intro-title">
   <div class="modal intro-modal">
-    <h2 id="intro-title" class="intro-title" data-i18n="introTitle">欢迎使用岐黄</h2>
-    <p class="help-text" data-i18n="introText">在检索框输入中文、拼音或英文，就能查到 WHO、PMPH、WFCMS 三家的英文译名，不需要任何设置。</p>
-    <div class="setting-actions">
-      <button id="btn-intro-start" class="primary-btn" type="button" data-i18n="introStart">开始检索</button>
-      <button id="btn-intro-more" class="ghost-btn" type="button" data-i18n="introMore">查看完整帮助</button>
+    <div class="modal-head">
+      <h2 id="intro-title" data-i18n="introTitle">欢迎使用岐黄</h2>
+      <button id="btn-intro-close" class="ghost-btn" type="button" aria-label="关闭" data-i18n-aria="ariaClose">✕</button>
     </div>
+    <p class="intro-lead" data-i18n="introLead">中医术语中英对照查证。选一个功能开始，或直接关掉这个窗口：</p>
+    <div id="intro-features" class="intro-features"></div>
+    <p class="intro-foot" data-i18n="introFoot">这个窗口只显示一次。</p>
   </div>
 </div>
 
@@ -243,6 +250,6 @@
 
 <script src="data.js"></script>
 <script src="ipa.js"></script>
-<script src="app.js?v=deepseek-20261206"></script>
+<script src="app.js?v=home-20261206"></script>
 </body>
 </html>
