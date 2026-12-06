@@ -2,6 +2,7 @@
  * 设计思路：网站像一本古籍——来源记录是“刻本正文”（实线双框、宋体），模型回答是“页边批注”（虚线、毛笔标识）。
  * 明暗主题（日间 / 夜读）由 CSS 变量驱动。 */
 :root {
+  --alt-b: #245a80;
   --dif-bg: #fbe3a6; --dif-line: #c98a00;
   --field-line: #8f8169;   /* 输入框边框：与纸色背景对比 ≥3:1（WCAG 1.4.11） */
   /* 统计图配色：数据可视化参考色板 1–4 号（日间），已用校验脚本对本站纸色背景检查 */
@@ -30,6 +31,7 @@ html[data-theme="dark"] {
   --seg-diff: #338ced; --seg-only: #e76624; --seg-same: #00a888; --seg-none: #d28e05;
   --dif-bg: rgba(242, 166, 0, 0.26); --dif-line: #d6a03a;
   --field-line: #7d7262;
+  --alt-b: #8fb8d6;
   --bg: #1d1a16;
   --paper: #26221d;
   --ink: #ece4d6;
@@ -460,6 +462,23 @@ details.msg-sec > summary .msg-h { font-size: 0.95em; }
 details.msg-sec[open] > summary { margin-bottom: 4px; }
 .msg-sec-body { white-space: pre-wrap; }
 .msg-expand { color: var(--zhu); }
+/* 双色交替行：文字按行交替正文色与蓝墨色（对比度：日间 7.25:1、夜读 7.52:1） */
+html.focus-lines .alt-host {
+  --alt-lh: 1.8em;
+  line-height: var(--alt-lh);
+  background-image: repeating-linear-gradient(to bottom, var(--ink) 0, var(--ink) var(--alt-lh), var(--alt-b) var(--alt-lh), var(--alt-b) calc(var(--alt-lh) * 2));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+html.focus-big.focus-lines .alt-host { --alt-lh: 2em; }
+html.focus-lines .msg.sent-mode .alt-host { background-image: none; color: var(--ink); }
+@media (forced-colors: active), print { html.focus-lines .alt-host { background-image: none !important; color: CanvasText !important; } }
+.ei-text { margin-top: 4px; }
+/* 逐句聚焦 */
+.msg-body[tabindex] { outline-offset: 4px; border-radius: 4px; }
+.msg-body .sent { cursor: pointer; border-radius: 3px; transition: opacity .15s; }
+.msg.sent-mode .sent { opacity: 0.3; }
+.msg.sent-mode .sent.on { opacity: 1; background: var(--zhu-soft); box-shadow: 0 0 0 2px var(--zhu-soft); }
+@media (prefers-reduced-motion: reduce) { .msg-body .sent { transition: none; } }
 
 /* ---------- 窄屏：底部切换“检索 / 对话”，一次只显示一个 ---------- */
 @media (max-width: 860px) {

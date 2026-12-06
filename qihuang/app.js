@@ -29,8 +29,8 @@
     diffHl: localStorage.getItem("qh_diff_hl") !== "0",   // 标出三家译名的差异（默认开）
     focus: localStorage.getItem("qh_focus") === "1",       // 专注阅读模式（默认关）
     focusOpts: (function () {
-      var d = { big: true, page: true, chunk: true };
-      try { var o = JSON.parse(localStorage.getItem("qh_focus_opts") || "{}"); ["big", "page", "chunk"].forEach(function (k) { if (typeof o[k] === "boolean") d[k] = o[k]; }); } catch (e) {}
+      var d = { big: true, page: true, chunk: true, lines: false, sent: false };
+      try { var o = JSON.parse(localStorage.getItem("qh_focus_opts") || "{}"); Object.keys(d).forEach(function (k) { if (typeof o[k] === "boolean") d[k] = o[k]; }); } catch (e) {}
       return d;
     })(),
   };
@@ -39,6 +39,8 @@
   var PAGE_STEP = 10;
   function pagingOn() { return state.focus && state.focusOpts.page; }
   function chunkOn() { return state.focus && state.focusOpts.chunk; }
+  function sentOn() { return state.focus && state.focusOpts.sent; }
+  var FOCUS_KEYS = ["big", "page", "chunk", "lines", "sent"];
   var chat = {
     messages: [],   // {role:'user'|'assistant'|'notice'|'error'|'context', content, term?}
     term: null,     // 当前选择的词条（来源记录）
@@ -109,11 +111,14 @@
       skipToSearch: "跳到检索框",
       focus: "专注阅读",
       focusTitle: "专注阅读（ADHD 友好）",
-      focusNote: "隐藏节气、页脚出处、示例词与常用问法；卡片上的音标、复制等小按钮在鼠标移上去时才显示。下面三项可分别开关。",
+      focusNote: "隐藏节气、页脚出处、示例词与常用问法；卡片上的音标、复制等小按钮在鼠标移上去时才显示。下面各项可分别开关。",
       focusSetting: "开启专注阅读",
       focusBig: "字号与行距放大",
       focusPage: "检索结果每次显示 10 条",
       focusChunk: "AI 回答按小节分块，默认只展开结论",
+      focusLines: "双色交替行：AI 回答与英文释义一行深一行浅",
+      focusSent: "逐句聚焦：点 AI 回答里的句子只亮这一句（↑↓ 换句，Esc 取消）",
+      sentHint: "点一句只亮这一句；↑↓ 换句，Esc 取消",
       focusOnToast: "已开启专注阅读，可在设置里调整",
       focusOffToast: "已关闭专注阅读",
       expandAll: "展开全部",
@@ -217,7 +222,7 @@
         ["stats", "译名统计", "三家异同一览，点数字列出对应词条"],
         ["history", "查询历史", "换词条时自动存档，按日期、类别、词条查找"],
         ["backup", "备份", "在 ⚙ 设置里导出、导入，换设备时用"],
-        ["focus", "专注阅读", "右上角的靶心按钮：少干扰、字大、分批、分块"],
+        ["focus", "专注阅读", "靶心按钮开启；设置里可加双色交替行、逐句聚焦"],
       ],
       helpMarkItems: [
         ["dif", "与其他来源写法不同（可在设置里关闭标色）"],
@@ -458,11 +463,14 @@
       skipToSearch: "Skip to search",
       focus: "Focus reading",
       focusTitle: "Focus reading (ADHD-friendly)",
-      focusNote: "Hides the solar term, footer, example chips and quick questions; small buttons such as IPA and Copy appear when you hover over a card. The three options below can be switched separately.",
+      focusNote: "Hides the solar term, footer, example chips and quick questions; small buttons such as IPA and Copy appear when you hover over a card. The options below can be switched separately.",
       focusSetting: "Turn on focus reading",
       focusBig: "Larger text and line spacing",
       focusPage: "Show 10 search results at a time",
       focusChunk: "Split AI answers into sections; only the conclusion is open",
+      focusLines: "Alternating line colours in AI answers and English interpretations",
+      focusSent: "Sentence focus: click a sentence in an AI answer to highlight it (↑↓ to move, Esc to clear)",
+      sentHint: "Click a sentence to highlight it; ↑↓ to move, Esc to clear",
       focusOnToast: "Focus reading on; adjust it in Settings",
       focusOffToast: "Focus reading off",
       expandAll: "Expand all",
@@ -566,7 +574,7 @@
         ["stats", "Statistics", "How the sources agree; click a number to list the terms"],
         ["history", "Query history", "Saved automatically when you switch terms; browse by date, category or term"],
         ["backup", "Backup", "Export or import in ⚙ Settings when you change devices"],
-        ["focus", "Focus reading", "The target button at the top right: fewer distractions, larger text, paging, sections"],
+        ["focus", "Focus reading", "The target button; add alternating lines or sentence focus in Settings"],
       ],
       helpMarkItems: [
         ["dif", "Differs from the other sources (can be turned off in Settings)"],
@@ -1675,6 +1683,7 @@
   function startSession(term) {
     if (chat.sending) { chat.requestId += 1; setSending(false); }
     chat.openSecs = {};
+    chat.activeSent = null;
     chat.messages = [];
     chat.sessionId = null;
     chat.term = term || null;
@@ -2146,7 +2155,7 @@
     var parts = src.split(/(【[^】\n]{1,24}】)/g);
     if (parts.length < 5) return false;   // 少于两个小节：不分块
     var pre = parts[0].trim();
-    if (pre) { var p = document.createElement("div"); p.className = "msg-pre"; appendRichText(p, pre); parent.appendChild(p); }
+    if (pre) { var p = document.createElement("div"); p.className = "msg-pre alt-host"; appendRichText(p, pre); parent.appendChild(p); }
     var heads = [];
     for (var i = 1; i < parts.length; i += 2) heads.push(parts[i]);
     var main = heads.indexOf("【结论】") !== -1 ? "【结论】" : (heads.indexOf("【回答】") !== -1 ? "【回答】" : heads[0]);
@@ -2164,7 +2173,7 @@
       sum.appendChild(h);
       d.appendChild(sum);
       var b = document.createElement("div");
-      b.className = "msg-sec-body";
+      b.className = "msg-sec-body alt-host";
       appendRichText(b, (parts[j + 1] || "").replace(/^\s+|\s+$/g, ""));
       d.appendChild(b);
       d.addEventListener("toggle", function (ev) {
@@ -2176,6 +2185,66 @@
       parent.appendChild(d);
     }
     return true;
+  }
+
+  /* 逐句聚焦：把回答切成句子（。！？；与换行为界，【】小标题不算句子），每句一个 span，同一句跨粗体时共用编号。
+   * 点一句：只亮这一句，其余变淡；↑↓ 换句；Esc 或再点一次取消。只改显示。 */
+  function wrapSentences(root) {
+    var idx = 0, open = false;
+    var SEG = /[^。！？!?；;\n]+[。！？!?；;]*[”’」』）)〕]*|[。！？!?；;]+[”’」』）)〕]*|\n+/g;
+    function walk(node) {
+      Array.prototype.slice.call(node.childNodes).forEach(function (ch) {
+        if (ch.nodeType === 3) {
+          var segs = ch.nodeValue.match(SEG) || [];
+          var frag = document.createDocumentFragment();
+          segs.forEach(function (seg) {
+            if (!seg.trim()) { frag.appendChild(document.createTextNode(seg)); if (/\n/.test(seg) && open) { idx += 1; open = false; } return; }
+            var sp = document.createElement("span");
+            sp.className = "sent";
+            sp.setAttribute("data-s", String(idx));
+            sp.textContent = seg;
+            frag.appendChild(sp);
+            open = true;
+            if (/[。！？!?；;][”’」』）)〕]*$/.test(seg)) { idx += 1; open = false; }
+          });
+          node.replaceChild(frag, ch);
+        } else if (ch.nodeType === 1) {
+          if (ch.classList.contains("msg-h") || ch.tagName === "SUMMARY") { if (open) { idx += 1; open = false; } return; }
+          walk(ch);
+        }
+      });
+    }
+    walk(root);
+  }
+  function applyActiveSent() {
+    Array.prototype.forEach.call(document.querySelectorAll("#chat-messages .msg.sent-mode"), function (m) {
+      m.classList.remove("sent-mode");
+      Array.prototype.forEach.call(m.querySelectorAll(".sent.on"), function (x) { x.classList.remove("on"); });
+    });
+    var a = chat.activeSent;
+    if (!a || !sentOn()) return;
+    var msg = document.querySelector('#chat-messages .msg[data-mi="' + a.mi + '"]');
+    if (!msg) return;
+    var spans = msg.querySelectorAll('.sent[data-s="' + a.s + '"]');
+    if (!spans.length) return;
+    msg.classList.add("sent-mode");
+    Array.prototype.forEach.call(spans, function (x) {
+      x.classList.add("on");
+      var d = x.closest("details");
+      if (d && !d.open) d.open = true;
+    });
+  }
+  function moveSent(step) {
+    var a = chat.activeSent;
+    if (!a) return;
+    var msg = document.querySelector('#chat-messages .msg[data-mi="' + a.mi + '"]');
+    if (!msg) return;
+    var max = 0;
+    Array.prototype.forEach.call(msg.querySelectorAll(".sent"), function (x) { max = Math.max(max, Number(x.getAttribute("data-s"))); });
+    a.s = Math.max(0, Math.min(max, a.s + step));
+    applyActiveSent();
+    var on = msg.querySelector(".sent.on");
+    if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest" });
   }
 
   function plainReply(text) { return stripMarkdown(text).replace(/\*\*(.+?)\*\*/g, "$1"); }
@@ -2214,8 +2283,9 @@
       div.appendChild(head);
       var abody = document.createElement("div");
       abody.className = "msg-body";
+      div.setAttribute("data-mi", String(index));
       var chunked = chunkOn() && appendSections(abody, m.content, index);
-      if (!chunked) appendRichText(abody, m.content);
+      if (!chunked) { appendRichText(abody, m.content); abody.classList.add("alt-host"); }
       else if (abody.querySelectorAll("details.msg-sec:not([open])").length) {
         var all = document.createElement("button");
         all.type = "button";
@@ -2223,6 +2293,11 @@
         all.setAttribute("data-expand-msg", String(index));
         all.textContent = t("expandAll");
         head.insertBefore(all, copy);
+      }
+      if (sentOn()) {
+        wrapSentences(abody);
+        abody.tabIndex = 0;
+        abody.title = t("sentHint");
       }
       div.appendChild(abody);
       return div;
@@ -2272,6 +2347,7 @@
     var box = $("chat-messages");
     box.innerHTML = "";
     chat.messages.forEach(function (m, i) { box.appendChild(messageNode(m, i)); });
+    applyActiveSent();
     syncPending();
     box.scrollTop = box.scrollHeight;
     // 新回复到达：滚到这条回复的开头，从头往下读，不必再往回翻
@@ -2349,7 +2425,10 @@
       var sum = document.createElement("summary");
       sum.textContent = t("interp");
       det.appendChild(sum);
-      det.appendChild(document.createTextNode(r.ei));
+      var eiText = document.createElement("div");
+      eiText.className = "ei-text alt-host";
+      eiText.textContent = r.ei;
+      det.appendChild(eiText);
       bar.appendChild(det);
     }
     bar.classList.remove("hidden");
@@ -2400,6 +2479,7 @@
   function clearChat(noFocus) {
     chat.requestId += 1;
     chat.openSecs = {};
+    chat.activeSent = null;
     chat.messages = [];
     chat.term = null;
     chat.sessionId = null;
@@ -2679,16 +2759,19 @@
     var root = document.documentElement;
     root.classList.toggle("focus-mode", state.focus);
     root.classList.toggle("focus-big", state.focus && state.focusOpts.big);
+    root.classList.toggle("focus-lines", state.focus && state.focusOpts.lines);
     $("btn-focus").setAttribute("aria-pressed", state.focus ? "true" : "false");
     $("btn-focus").classList.toggle("on", state.focus);
     $("set-focus").checked = state.focus;
-    ["big", "page", "chunk"].forEach(function (k) {
+    FOCUS_KEYS.forEach(function (k) {
       var el = $("set-focus-" + k);
       el.checked = state.focusOpts[k];
       el.disabled = !state.focus;
     });
+    if (!sentOn()) chat.activeSent = null;
     renderResults();
     renderMessages();
+    renderContextBar();
   }
   function setFocus(on, toast) {
     state.focus = !!on;
@@ -3014,6 +3097,13 @@
       if (e.target.closest('[data-action="toggle-term"]')) { chat.ctxCollapsed = !chat.ctxCollapsed; renderContextBar(); }
     });
     $("chat-messages").addEventListener("click", function (e) {
+      var se = sentOn() && e.target.closest(".sent");
+      if (se && !(window.getSelection && String(window.getSelection()).length)) {
+        var mi = Number(se.closest(".msg").getAttribute("data-mi")), sn = Number(se.getAttribute("data-s"));
+        chat.activeSent = (chat.activeSent && chat.activeSent.mi === mi && chat.activeSent.s === sn) ? null : { mi: mi, s: sn };
+        applyActiveSent();
+        return;
+      }
       var ex = e.target.closest("[data-expand-msg]");
       if (ex) {
         var msg = ex.closest(".msg");
@@ -3048,6 +3138,16 @@
       e.preventDefault();
       submitFromInput();
     });
+    $("chat-messages").addEventListener("keydown", function (e) {
+      if (!sentOn() || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+      var body = e.target.closest && e.target.closest(".msg-body");
+      if (!chat.activeSent) {
+        if (!body) return;
+        chat.activeSent = { mi: Number(body.closest(".msg").getAttribute("data-mi")), s: 0 };
+        applyActiveSent();
+      } else moveSent(e.key === "ArrowDown" ? 1 : -1);
+      e.preventDefault();
+    });
     $("chat-input").addEventListener("keydown", function (e) {
       if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
@@ -3076,7 +3176,7 @@
     $("set-provider").addEventListener("change", onProviderChange);
     $("btn-focus").addEventListener("click", function () { setFocus(!state.focus, true); });
     $("set-focus").addEventListener("change", function () { setFocus($("set-focus").checked, false); });
-    ["big", "page", "chunk"].forEach(function (k) {
+    FOCUS_KEYS.forEach(function (k) {
       $("set-focus-" + k).addEventListener("change", function () {
         state.focusOpts[k] = $("set-focus-" + k).checked;
         localStorage.setItem("qh_focus_opts", JSON.stringify(state.focusOpts));
@@ -3103,7 +3203,10 @@
       if (e.target === $("settings-modal")) closeSettings();
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") { closeSettings(); closeHelp(); closeIntro(); closeStats(); closeHistoryPanel(); }
+      if (e.key === "Escape") {
+        if (chat.activeSent && !openModalId()) { chat.activeSent = null; applyActiveSent(); }
+        closeSettings(); closeHelp(); closeIntro(); closeStats(); closeHistoryPanel();
+      }
       trapTab(e);
     });
 
