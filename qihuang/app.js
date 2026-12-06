@@ -136,7 +136,18 @@
       themeLight: "日间",
       themeDark: "夜读",
       aiSettings: "对话模型（可选）",
-      aiSettingsNote: "配置后可在聊天窗口连续追问。密钥只保存在您浏览器的 localStorage，不写入网页源码，也不随页面自动发送；您主动发送消息时，密钥、本次问题、当前对话历史及所选词条的来源记录会发送到您填写的 API 地址。不配置时，术语检索与来源对照仍可正常使用。",
+      aiSettingsNote: "对话功能是可选的：默认使用深度求索（DeepSeek）官方接口，只需填写 API Key（在 platform.deepseek.com 申请）。密钥只保存在您浏览器的 localStorage，不写入网页源码，也不随页面自动发送；您主动发送消息时，密钥、本次问题、当前对话历史及所选词条的来源记录会发送到所选服务商的接口。不填写时，术语检索与来源对照照常使用。",
+      provider: "服务商",
+      providerDeepseek: "深度求索 DeepSeek（默认）",
+      providerCustom: "其他（OpenAI 兼容接口）",
+      needKey: "对话需要先填写 API Key，已为你打开设置。你输入的问题还在输入框里。",
+      setupTitle: "对话功能是可选的",
+      setupText: "查术语不需要任何设置。想围绕词条提问时，在设置里填一个 API Key 即可（默认深度求索 DeepSeek，地址和模型已自动填好）。",
+      setupBtn: "去设置",
+      introTitle: "欢迎使用岐黄",
+      introText: "在检索框输入中文、拼音或英文，就能查到 WHO、PMPH、WFCMS 三家的英文译名，不需要任何设置。\n对话功能是可选的：需要时点右上角 ⚙ 设置，填一个 API Key 即可（默认深度求索 DeepSeek）。\n收藏、复制链接、音标等更多用法，点右上角「?」查看。",
+      introStart: "开始检索",
+      introMore: "查看完整帮助",
       model: "模型名称",
       save: "保存",
       saved: "已保存。",
@@ -349,7 +360,18 @@
       themeLight: "Day",
       themeDark: "Night reading",
       aiSettings: "Chat model (optional)",
-      aiSettingsNote: "Once configured, you can ask follow-up questions in the chat. The key is stored only in your browser's localStorage, never in the page source or sent automatically. When you actively send a message, the key, your question, the current chat history, and source records for the selected term are sent to the API address you entered. Search works without it.",
+      aiSettingsNote: "Chat is optional. By default it uses the official DeepSeek API, so you only need to enter an API key (get one at platform.deepseek.com). The key is stored only in your browser's localStorage, never in the page source or sent automatically. When you actively send a message, the key, your question, the current chat history, and source records for the selected term are sent to the selected provider's API. Without it, term search and source comparison still work.",
+      provider: "Provider",
+      providerDeepseek: "DeepSeek (default)",
+      providerCustom: "Other (OpenAI-compatible API)",
+      needKey: "Chat needs an API key first, so Settings has been opened. Your question is still in the input box.",
+      setupTitle: "Chat is optional",
+      setupText: "Searching terms needs no setup. To ask about a term, just enter an API key in Settings (DeepSeek by default; the address and model are filled in for you).",
+      setupBtn: "Open settings",
+      introTitle: "Welcome to Qihuang",
+      introText: "Type Chinese, pinyin or English in the search box to see the WHO, PMPH and WFCMS English renderings. No setup needed.\nChat is optional: when you want it, open ⚙ Settings at the top right and enter an API key (DeepSeek by default).\nFor saving terms, copying links, IPA and more, click ? at the top right.",
+      introStart: "Start searching",
+      introMore: "Full help",
       model: "Model name",
       save: "Save",
       saved: "Saved.",
@@ -1583,13 +1605,21 @@
   }
 
   /* ---------- 聊天：网络请求 ---------- */
+  /* 默认服务商：深度求索 DeepSeek 官方 OpenAI 兼容接口（2026-12-06 核对官方文档：base_url https://api.deepseek.com，模型 deepseek-flash） */
+  var DEEPSEEK = { endpoint: "https://api.deepseek.com", model: "deepseek-flash" };
+  function isDeepseekUrl(u) { return /^https:\/\/api\.deepseek\.com\/?(v1\/?)?$/.test(String(u || "").trim()); }
   function getAIConfig() {
-    return {
-      endpoint: localStorage.getItem("qh_ai_endpoint") || "",
-      model: localStorage.getItem("qh_ai_model") || "",
-      key: localStorage.getItem("qh_ai_key") || "",
-    };
+    var endpoint = localStorage.getItem("qh_ai_endpoint") || "";
+    var model = localStorage.getItem("qh_ai_model") || "";
+    // 未选过服务商：没填过地址或填的就是 DeepSeek 时按 DeepSeek；以前填过别的地址的保持原样
+    var provider = localStorage.getItem("qh_ai_provider") || (!endpoint || isDeepseekUrl(endpoint) ? "deepseek" : "custom");
+    if (provider === "deepseek") {
+      endpoint = endpoint || DEEPSEEK.endpoint;
+      model = model || DEEPSEEK.model;
+    }
+    return { provider: provider, endpoint: endpoint, model: model, key: localStorage.getItem("qh_ai_key") || "" };
   }
+  function hasAIConfig() { var c = getAIConfig(); return !!(c.endpoint && c.key); }
 
   function fetchImpl() {
     if (typeof window !== "undefined" && typeof window.fetch === "function") return window.fetch.bind(window);
@@ -1604,7 +1634,10 @@
     if (chat.term) msgs.push({ role: "system", content: termContextBlock(chat.term) });
     historyForRequest().forEach(function (m) { msgs.push(m); });
     msgs.push({ role: "user", content: userText });
-    return { model: cfg.model || "gpt-4o-mini", temperature: 0.2, messages: msgs };
+    var payload = { model: cfg.model || "gpt-4o-mini", temperature: 0.2, messages: msgs };
+    // DeepSeek 默认开启思考模式，思考模式不支持 temperature；这里关掉思考，保持低温度、回复更快
+    if (isDeepseekUrl(cfg.endpoint)) payload.thinking = { type: "disabled" };
+    return payload;
   }
 
   function performRequest(userText) {
@@ -1657,6 +1690,12 @@
     var input = $("chat-input");
     var text = input.value.trim();
     if (!text) return;
+    if (!hasAIConfig()) {
+      // 未填密钥：不发任何网络请求、不制造假回复；直接打开设置，问题留在输入框里
+      setStatus(t("needKey"));
+      openSettings(true);
+      return;
+    }
     pushMessage("user", text);
     saveSession();
     input.value = "";
@@ -1666,14 +1705,6 @@
       renderContextBar();
     }
     renderMessages();
-
-    var cfg = getAIConfig();
-    if (!cfg.endpoint || !cfg.key) {
-      // 未配置：明确提示，且不发任何网络请求，也不制造假的模型回复
-      pushMessage("notice", t("needConfig"));
-      renderMessages();
-      return;
-    }
     performRequest(text);
   }
 
@@ -1684,12 +1715,7 @@
       if (chat.messages[i].role === "user") { lastUser = chat.messages[i]; break; }
     }
     if (!lastUser) return;
-    var cfg = getAIConfig();
-    if (!cfg.endpoint || !cfg.key) {
-      pushMessage("notice", t("needConfig"));
-      renderMessages();
-      return;
-    }
+    if (!hasAIConfig()) { setStatus(t("needKey")); openSettings(true); return; }
     performRequest(lastUser.content);
   }
 
@@ -1757,15 +1783,38 @@
   }
 
   /* ---------- 设置弹窗 ---------- */
-  function openSettings() {
+  function openSettings(focusKey) {
     $("set-lang").value = state.lang;
     $("set-theme").value = state.theme;
     var cfg = getAIConfig();
+    $("set-provider").value = cfg.provider;
     $("set-endpoint").value = cfg.endpoint;
     $("set-model").value = cfg.model;
     $("set-apikey").value = cfg.key;
     $("settings-msg").textContent = "";
     $("settings-modal").classList.remove("hidden");
+    if (focusKey === true) $("set-apikey").focus();
+  }
+  // 换服务商：选 DeepSeek 时自动填好地址和模型；换成其他时清掉 DeepSeek 的默认值，留给使用者填写
+  function onProviderChange() {
+    if ($("set-provider").value === "deepseek") {
+      $("set-endpoint").value = DEEPSEEK.endpoint;
+      $("set-model").value = DEEPSEEK.model;
+    } else {
+      if (isDeepseekUrl($("set-endpoint").value)) $("set-endpoint").value = "";
+      if ($("set-model").value === DEEPSEEK.model) $("set-model").value = "";
+      $("set-endpoint").focus();
+    }
+  }
+  // 对话区顶部的「对话功能是可选的」提示卡：未填密钥时显示
+  function updateSetupCard() {
+    $("chat-setup").classList.toggle("hidden", hasAIConfig());
+  }
+  function openIntro() { $("intro-modal").classList.remove("hidden"); }
+  function closeIntro() {
+    if ($("intro-modal").classList.contains("hidden")) return;
+    $("intro-modal").classList.add("hidden");
+    localStorage.setItem("qh_intro_seen", "1");
   }
   function closeSettings() { $("settings-modal").classList.add("hidden"); }
 
@@ -1901,13 +1950,18 @@
     $("help-modal").addEventListener("click", function (e) {
       if (e.target === $("help-modal")) closeHelp();
     });
-    $("btn-settings").addEventListener("click", openSettings);
+    $("btn-settings").addEventListener("click", function () { openSettings(); });
+    $("set-provider").addEventListener("change", onProviderChange);
+    $("btn-setup").addEventListener("click", function () { openSettings(true); });
+    $("btn-intro-start").addEventListener("click", function () { closeIntro(); $("search-input").focus(); });
+    $("btn-intro-more").addEventListener("click", function () { closeIntro(); openHelp(); });
+    $("intro-modal").addEventListener("click", function (e) { if (e.target === $("intro-modal")) closeIntro(); });
     $("btn-settings-close").addEventListener("click", closeSettings);
     $("settings-modal").addEventListener("click", function (e) {
       if (e.target === $("settings-modal")) closeSettings();
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") { closeSettings(); closeHelp(); closeHistoryPanel(); }
+      if (e.key === "Escape") { closeSettings(); closeHelp(); closeIntro(); closeHistoryPanel(); }
     });
 
     $("btn-save-settings").addEventListener("click", function () {
@@ -1915,17 +1969,21 @@
       state.theme = $("set-theme").value;
       localStorage.setItem("qh_lang", state.lang);
       localStorage.setItem("qh_theme", state.theme);
+      localStorage.setItem("qh_ai_provider", $("set-provider").value);
       localStorage.setItem("qh_ai_endpoint", $("set-endpoint").value.trim());
       localStorage.setItem("qh_ai_model", $("set-model").value.trim());
       var key = $("set-apikey").value.trim();
       if (key) localStorage.setItem("qh_ai_key", key);
       applyI18n();
       applyTheme();
+      updateSetupCard();
+      if (hasAIConfig() && $("chat-status").textContent === t("needKey")) setStatus("");
       $("settings-msg").textContent = t("saved");
     });
     $("btn-clear-key").addEventListener("click", function () {
       localStorage.removeItem("qh_ai_key");
       $("set-apikey").value = "";
+      updateSetupCard();
       $("settings-msg").textContent = t("keyCleared");
     });
   }
@@ -1939,5 +1997,6 @@
   updateFavButton();
   linkReady = true;
   openFromLink();
-  if (!localStorage.getItem("qh_intro_seen")) openHelp();
+  updateSetupCard();
+  if (!localStorage.getItem("qh_intro_seen")) openIntro();   // 首次只弹简短欢迎；完整帮助点「?」
 })();

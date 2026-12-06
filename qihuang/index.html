@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>岐黄 · 中医术语查证与对话</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g fill='%23fffdf8' stroke='%232a231c' stroke-width='1.8' stroke-linejoin='round'><path d='M16 14Q11 12 3 13V28Q11 27 16 29Z'/><path d='M16 14Q21 12 29 13V28Q21 27 16 29Z'/></g><g stroke='%232a231c' stroke-width='1.5' stroke-linecap='round' opacity='.6'><line x1='8' y1='16' x2='8' y2='25'/><line x1='12' y1='16' x2='12' y2='26'/><line x1='19.5' y1='18' x2='26' y2='17'/><line x1='19.5' y1='22.5' x2='26' y2='21.5'/></g><path d='M16 14C16 10 17 7 19 5' fill='none' stroke='%239e2b20' stroke-width='1.8' stroke-linecap='round'/><path d='M16.2 11C12 11 10 8.5 9.6 5.2C13 5.6 16 7.6 16.2 11z' fill='%239e2b20'/><path d='M17.4 7.6C19 4 22 2.8 25.2 3.6C23.8 6.6 20.8 8.2 17.4 7.6z' fill='%239e2b20'/></svg>">
-<link rel="stylesheet" href="style.css?v=acucode-20261206">
+<link rel="stylesheet" href="style.css?v=deepseek-20261206">
 </head>
 <body>
 <header class="topbar">
@@ -119,6 +119,12 @@
       </div>
     </div>
 
+    <div id="chat-setup" class="chat-setup hidden">
+      <p class="chat-setup-title" data-i18n="setupTitle">对话功能是可选的</p>
+      <p class="chat-setup-text" data-i18n="setupText">查术语不需要任何设置。想围绕词条提问时，在设置里填一个 API Key 即可（默认深度求索 DeepSeek，地址和模型已自动填好）。</p>
+      <button id="btn-setup" class="ghost-btn" type="button" data-i18n="setupBtn">去设置</button>
+    </div>
+
     <div id="chat-context" class="chat-context hidden" aria-live="polite"></div>
 
     <div id="chat-messages" class="chat-messages" role="log" aria-live="polite" aria-label="消息列表" data-i18n-aria="ariaMessages"></div>
@@ -151,6 +157,17 @@
 </nav>
 
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<div id="intro-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+  <div class="modal intro-modal">
+    <h2 id="intro-title" class="intro-title" data-i18n="introTitle">欢迎使用岐黄</h2>
+    <p class="help-text" data-i18n="introText">在检索框输入中文、拼音或英文，就能查到 WHO、PMPH、WFCMS 三家的英文译名，不需要任何设置。</p>
+    <div class="setting-actions">
+      <button id="btn-intro-start" class="primary-btn" type="button" data-i18n="introStart">开始检索</button>
+      <button id="btn-intro-more" class="ghost-btn" type="button" data-i18n="introMore">查看完整帮助</button>
+    </div>
+  </div>
+</div>
 
 <div id="help-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
   <div class="modal help-modal">
@@ -198,12 +215,19 @@
     <h3 class="section-title" data-i18n="aiSettings">对话模型（可选）</h3>
     <p class="setting-note" data-i18n="aiSettingsNote">配置后可在聊天窗口连续追问。密钥只保存在您浏览器的 localStorage，不写入网页源码，也不随页面自动发送；您主动发送消息时，密钥、本次问题、当前对话历史及所选词条的来源记录会发送到您填写的 API 地址。不配置时，术语检索与来源对照仍可正常使用。</p>
     <div class="setting-row">
+      <label for="set-provider" data-i18n="provider">服务商</label>
+      <select id="set-provider">
+        <option value="deepseek" data-i18n="providerDeepseek">深度求索 DeepSeek（默认）</option>
+        <option value="custom" data-i18n="providerCustom">其他（OpenAI 兼容接口）</option>
+      </select>
+    </div>
+    <div class="setting-row">
       <label for="set-endpoint">API Base URL</label>
-      <input id="set-endpoint" type="text" placeholder="https://api.openai.com/v1">
+      <input id="set-endpoint" type="text" placeholder="https://api.deepseek.com">
     </div>
     <div class="setting-row">
       <label for="set-model" data-i18n="model">模型名称</label>
-      <input id="set-model" type="text" placeholder="gpt-4o-mini">
+      <input id="set-model" type="text" placeholder="deepseek-flash">
     </div>
     <div class="setting-row">
       <label for="set-apikey">API Key</label>
@@ -219,6 +243,6 @@
 
 <script src="data.js"></script>
 <script src="ipa.js"></script>
-<script src="app.js?v=acucode-20261206"></script>
+<script src="app.js?v=deepseek-20261206"></script>
 </body>
 </html>
