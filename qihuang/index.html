@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>岐黄 · 中医术语查证与对话</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g fill='%23fffdf8' stroke='%232a231c' stroke-width='1.8' stroke-linejoin='round'><path d='M16 14Q11 12 3 13V28Q11 27 16 29Z'/><path d='M16 14Q21 12 29 13V28Q21 27 16 29Z'/></g><g stroke='%232a231c' stroke-width='1.5' stroke-linecap='round' opacity='.6'><line x1='8' y1='16' x2='8' y2='25'/><line x1='12' y1='16' x2='12' y2='26'/><line x1='19.5' y1='18' x2='26' y2='17'/><line x1='19.5' y1='22.5' x2='26' y2='21.5'/></g><path d='M16 14C16 10 17 7 19 5' fill='none' stroke='%239e2b20' stroke-width='1.8' stroke-linecap='round'/><path d='M16.2 11C12 11 10 8.5 9.6 5.2C13 5.6 16 7.6 16.2 11z' fill='%239e2b20'/><path d='M17.4 7.6C19 4 22 2.8 25.2 3.6C23.8 6.6 20.8 8.2 17.4 7.6z' fill='%239e2b20'/></svg>">
-<link rel="stylesheet" href="style.css?v=scroll-20261206">
+<link rel="stylesheet" href="style.css?v=history-20261206">
 </head>
 <body>
 <header class="topbar">
@@ -83,7 +83,31 @@
   <section id="chat-panel" class="chat-panel" aria-label="术语对话" data-i18n-aria="ariaChat">
     <div class="panel-head">
       <h2 class="panel-title" data-i18n="chatTitle">术语对话</h2>
-      <button id="btn-new-chat" class="ghost-btn" type="button" data-i18n="newChat">新对话</button>
+      <div class="head-actions">
+        <button id="btn-history" class="ghost-btn history-btn" type="button" aria-expanded="false" aria-controls="history-panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+          <span data-i18n="history">历史</span>
+        </button>
+        <button id="btn-new-chat" class="ghost-btn" type="button" data-i18n="newChat">新对话</button>
+      </div>
+    </div>
+
+    <div id="history-panel" class="history-panel hidden" role="dialog" aria-labelledby="history-title">
+      <div class="history-head">
+        <h3 id="history-title" data-i18n="historyTitle">查询历史</h3>
+        <button id="btn-history-close" class="ghost-btn" type="button" aria-label="关闭" data-i18n-aria="ariaClose">✕</button>
+      </div>
+      <input id="history-search" class="history-search" type="search" autocomplete="off" placeholder="搜索词条或提问内容" data-i18n-placeholder="historySearch" aria-label="搜索历史" data-i18n-aria="historySearch">
+      <div class="history-tabs" role="tablist">
+        <button type="button" role="tab" data-hgroup="date" data-i18n="byDate">按日期</button>
+        <button type="button" role="tab" data-hgroup="category" data-i18n="byCategory">按类别</button>
+        <button type="button" role="tab" data-hgroup="term" data-i18n="byTerm">按词条</button>
+      </div>
+      <div id="history-list" class="history-list"></div>
+      <div class="history-foot">
+        <span data-i18n="historyNote">历史只保存在本浏览器里，不会上传；清除浏览器数据会一并删除。</span>
+        <button id="btn-history-clear" class="ghost-btn" type="button" data-i18n="clearHistory">清空历史</button>
+      </div>
     </div>
 
     <div id="chat-context" class="chat-context hidden" aria-live="polite"></div>
@@ -186,6 +210,6 @@
 
 <script src="data.js"></script>
 <script src="ipa.js"></script>
-<script src="app.js?v=scroll-20261206"></script>
+<script src="app.js?v=history-20261206"></script>
 </body>
 </html>

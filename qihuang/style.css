@@ -103,6 +103,37 @@ html[data-theme="dark"] .lamp .lamp-flame { fill: none; stroke: currentColor; }
 }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .panel-title { font-family: var(--serif-zh); font-size: 1.05rem; letter-spacing: 1px; margin: 0; }
+/* 查询历史 */
+.chat-panel { position: relative; }
+.head-actions { display: flex; gap: 8px; }
+.history-btn { display: inline-flex; align-items: center; gap: 4px; }
+.history-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.history-btn[aria-expanded="true"] { border-color: var(--zhu); color: var(--zhu); }
+.history-panel { position: absolute; inset: 52px 0 0 0; z-index: 6; background: var(--paper); border-radius: 0 0 14px 14px; border-top: 1px solid var(--line); padding: 10px 14px 10px; display: flex; flex-direction: column; gap: 8px; }
+.history-head { display: flex; align-items: center; justify-content: space-between; }
+.history-head h3 { margin: 0; font-family: var(--serif-zh); font-size: 1rem; }
+.history-search { border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; background: var(--bg); color: var(--ink); font-size: 0.86rem; }
+.history-search:focus { outline: none; border-color: var(--zhu); }
+.history-tabs { display: flex; gap: 4px; background: var(--bg); border-radius: 8px; padding: 3px; }
+.history-tabs button { flex: 1; border: none; background: transparent; color: var(--dim); padding: 5px 0; border-radius: 6px; font-size: 0.8rem; cursor: pointer; }
+.history-tabs button.active { background: var(--paper); color: var(--zhu); font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
+.history-list { flex: 1; min-height: 0; overflow-y: auto; }
+.hgroup { margin-bottom: 10px; }
+.hgroup-title { font-size: 0.74rem; color: var(--dim); font-weight: 600; margin: 4px 2px 4px; display: flex; align-items: center; gap: 6px; }
+.hgroup-count { font-weight: 400; background: var(--bg); border-radius: 8px; padding: 0 6px; }
+.hitem { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 9px; margin-bottom: 6px; background: var(--paper); }
+.hitem:hover { border-color: var(--zhu); }
+.hitem.current { border-color: var(--zhu); box-shadow: 0 0 0 1px var(--zhu-soft); }
+.hitem-main { flex: 1; min-width: 0; border: none; background: transparent; text-align: left; padding: 7px 10px; cursor: pointer; color: var(--ink); display: flex; flex-direction: column; gap: 2px; }
+.hitem-term { font-family: var(--serif-zh); font-weight: 700; font-size: 0.92rem; }
+.hitem-term small { font-family: inherit; font-weight: 400; color: var(--dim); font-size: 0.72rem; margin-left: 6px; }
+.hitem-q { font-size: 0.8rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hitem-meta { font-size: 0.7rem; color: var(--dim); }
+.hitem-del { border: none; background: transparent; color: var(--dim); font-size: 1.05rem; padding: 0 10px; cursor: pointer; }
+.hitem-del:hover { color: var(--zhu); }
+.history-empty { color: var(--dim); font-size: 0.86rem; text-align: center; margin: 30px 10px; }
+.history-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.7rem; color: var(--dim); border-top: 1px solid var(--line); padding-top: 8px; }
+.history-foot .ghost-btn { font-size: 0.74rem; padding: 2px 9px; white-space: nowrap; }
 
 /* ---------- 检索 ---------- */
 .search-row { display: flex; gap: 8px; }

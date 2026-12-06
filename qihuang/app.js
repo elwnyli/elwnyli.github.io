@@ -31,7 +31,10 @@
     sending: false,
     requestId: 0,  // 新对话后忽略上一段对话尚未返回的请求
     ctxCollapsed: false,
+    sessionId: null,      // 当前对话在历史记录中的编号；提问后才生成
+    sessionCreated: 0,
   };
+  var historyUI = { group: "date", query: "" };
 
   /* ---------- i18n ---------- */
   var I18N = {
@@ -45,7 +48,7 @@
       send: "发送",
       sending: "发送中…",
       sendingBtn: "发送中…",
-      welcome: "可以连续提问。先在检索区查到术语，点结果卡片把该词条加入对话，再提问。没有选定词条时，批注不会给出任何译名，只会提示先选词条。\n未配置 API 地址与密钥时，术语检索与来源对照仍可正常使用。",
+      welcome: "可以连续提问。先在检索区查到术语，点结果卡片把该词条加入对话，再提问。没有选定词条时，批注不会给出任何译名，只会提示先选词条。\n换选另一个词条时，右侧会开始新的对话，上一段对话自动存进「历史」，可按日期、类别或词条查找。\n未配置 API 地址与密钥时，术语检索与来源对照仍可正常使用。",
       roleUser: "我",
       roleAssistant: "模型生成（需人工核查）",
       roleNotice: "提示",
@@ -53,6 +56,27 @@
       roleContext: "术语上下文（来源记录）",
       ctxNote: "对话区顶部的词条卡是本地数据集中的来源记录，不是模型生成内容；某来源显示「本数据无记录」，只表示本数据集中没有该记录，不代表原始出版物未收录。",
       helpTitle: "使用帮助",
+      history: "历史",
+      historyTitle: "查询历史",
+      historySearch: "搜索词条或提问内容",
+      byDate: "按日期",
+      byCategory: "按类别",
+      byTerm: "按词条",
+      today: "今天",
+      yesterday: "昨天",
+      last7: "近 7 天",
+      last30: "近 30 天",
+      earlier: "更早",
+      monthDay: function (m, d) { return m + "月" + d + "日"; },
+      noTermGroup: "未选词条",
+      nQuestions: function (n) { return n + " 问"; },
+      historyEmpty: "还没有历史记录。提问后会自动保存在这里。",
+      historyNone: "没有符合的记录。",
+      historyNote: "历史只保存在本浏览器里，不会上传；清除浏览器数据会一并删除。",
+      clearHistory: "清空历史",
+      clearHistoryConfirm: "确定清空全部历史记录吗？清空后无法恢复。",
+      deleteItem: "删除这条记录",
+      ariaHistory: "查询历史",
       helpSearch: "检索",
       helpChat: "对话",
       helpSource: "来源记录与批注",
@@ -211,7 +235,7 @@
       send: "Send",
       sending: "Sending…",
       sendingBtn: "Sending…",
-      welcome: "You can ask follow-up questions in a row. Find a term in the search panel and click its card to add it to the chat, then ask. Without a selected term, the notes give no rendering at all and only ask you to select a term.\nWithout an API address and key configured, term search and source comparison still work.",
+      welcome: "You can ask follow-up questions in a row. Find a term in the search panel and click its card to add it to the chat, then ask. Without a selected term, the notes give no rendering at all and only ask you to select a term.\nWhen you pick another term, a new conversation starts on the right and the previous one is saved to History, where you can browse by date, category or term.\nWithout an API address and key configured, term search and source comparison still work.",
       roleUser: "You",
       roleAssistant: "Model-generated (verify manually)",
       roleNotice: "Notice",
@@ -219,6 +243,27 @@
       roleContext: "Term context (source records)",
       ctxNote: "The term card at the top of the chat holds source records from the local dataset, not model output. \"Not recorded in this dataset\" only means this dataset has no record; it does not mean the original publication omits the term.",
       helpTitle: "Help",
+      history: "History",
+      historyTitle: "Query history",
+      historySearch: "Search terms or questions",
+      byDate: "By date",
+      byCategory: "By category",
+      byTerm: "By term",
+      today: "Today",
+      yesterday: "Yesterday",
+      last7: "Last 7 days",
+      last30: "Last 30 days",
+      earlier: "Earlier",
+      monthDay: function (m, d) { return m + "/" + d; },
+      noTermGroup: "No term selected",
+      nQuestions: function (n) { return n + (n === 1 ? " question" : " questions"); },
+      historyEmpty: "No history yet. Conversations are saved here automatically after you ask.",
+      historyNone: "No matching records.",
+      historyNote: "History is kept only in this browser and never uploaded; clearing browser data deletes it.",
+      clearHistory: "Clear history",
+      clearHistoryConfirm: "Clear all history? This cannot be undone.",
+      deleteItem: "Delete this record",
+      ariaHistory: "Query history",
       helpSearch: "Search",
       helpChat: "Chat",
       helpSource: "Source records and notes",
@@ -538,6 +583,205 @@
     Array.prototype.forEach.call(document.querySelectorAll("#results .term-card"), function (c) {
       c.classList.toggle("is-selected", !!(chat.term && c.getAttribute("data-id") === chat.term.id));
     });
+  }
+
+  /* ---------- 查询历史：只存在本浏览器 localStorage，不上传 ---------- */
+  var HISTORY_KEY = "qh_history_v1";
+  var HISTORY_MAX = 300;
+  function loadHistory() {
+    try {
+      var list = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      return Array.isArray(list) ? list.filter(function (e) { return e && e.id && Array.isArray(e.msgs); }) : [];
+    } catch (e) { return []; }
+  }
+  function storeHistory(list) {
+    list.sort(function (a, b) { return b.updated - a.updated; });
+    list = list.slice(0, HISTORY_MAX);
+    for (var i = 0; i < 4; i++) {
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); return; }
+      catch (e) { list = list.slice(0, Math.floor(list.length * 0.8)); }   // 存满时丢掉最旧的
+    }
+  }
+  function startSession(term) {
+    if (chat.sending) { chat.requestId += 1; setSending(false); }
+    chat.messages = [];
+    chat.sessionId = null;
+    chat.term = term || null;
+    chat.ctxCollapsed = false;
+  }
+  function saveSession() {
+    var msgs = chat.messages.filter(function (m) { return m.role === "user" || m.role === "assistant"; })
+      .map(function (m) { return { r: m.role, c: m.content }; });
+    if (!msgs.some(function (m) { return m.r === "user"; })) return;
+    var now = Date.now();
+    if (!chat.sessionId) { chat.sessionId = "s" + now.toString(36) + Math.random().toString(36).slice(2, 7); chat.sessionCreated = now; }
+    var list = loadHistory();
+    var old = list.filter(function (e) { return e.id === chat.sessionId; })[0];
+    list = list.filter(function (e) { return e.id !== chat.sessionId; });
+    var term = chat.term;
+    list.push({
+      id: chat.sessionId,
+      created: old ? old.created : chat.sessionCreated || now,
+      updated: now,
+      termId: term ? term.id : (old ? old.termId : ""),
+      s: term ? term.s : (old ? old.s : ""),
+      tr: term ? term.t : (old ? old.tr : ""),
+      p: term ? term.p : (old ? old.p : ""),
+      cn: term ? term.cn : (old ? old.cn : ""),
+      msgs: msgs,
+    });
+    storeHistory(list);
+  }
+  function appendToSession(id, role, content) {
+    var list = loadHistory();
+    var e = list.filter(function (x) { return x.id === id; })[0];
+    if (!e) return;
+    e.msgs.push({ r: role, c: content });
+    e.updated = Date.now();
+    storeHistory(list);
+    if (!$("history-panel").classList.contains("hidden")) renderHistory();
+  }
+  function openHistoryEntry(id) {
+    var e = loadHistory().filter(function (x) { return x.id === id; })[0];
+    if (!e) return;
+    startSession(TERMS.filter(function (x) { return x.id === e.termId; })[0] || null);
+    chat.sessionId = e.id;
+    chat.sessionCreated = e.created;
+    chat.messages = e.msgs.map(function (m) { return { role: m.r, content: m.c, term: null }; });
+    closeHistoryPanel();
+    markSelectedCard();
+    renderContextBar();
+    renderMessages();
+    setStatus("");
+    setView("chat");
+  }
+  function deleteHistoryEntry(id) {
+    storeHistory(loadHistory().filter(function (x) { return x.id !== id; }));
+    if (id === chat.sessionId) chat.sessionId = null;   // 继续提问时会重新存成一条新记录
+    renderHistory();
+  }
+  function clearHistory() {
+    if (!window.confirm(t("clearHistoryConfirm"))) return;
+    localStorage.removeItem(HISTORY_KEY);
+    chat.sessionId = null;
+    renderHistory();
+  }
+
+  function dayStart(ms) { var d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  function dateBucket(ms) {
+    var days = Math.round((dayStart(Date.now()) - dayStart(ms)) / 86400000);
+    if (days <= 0) return "today";
+    if (days === 1) return "yesterday";
+    if (days < 7) return "last7";
+    if (days < 30) return "last30";
+    return "earlier";
+  }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function historyTime(ms) {
+    var d = new Date(ms);
+    var hm = pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+    var b = dateBucket(ms);
+    if (b === "today") return t("today") + " " + hm;
+    if (b === "yesterday") return t("yesterday") + " " + hm;
+    return t("monthDay")(d.getMonth() + 1, d.getDate()) + " " + hm;
+  }
+  function historyMatches(e, q) {
+    if (!q) return true;
+    var hay = [e.s, e.tr, e.p, e.cn].join(" ").toLowerCase();
+    if (hay.indexOf(q) !== -1) return true;
+    return e.msgs.some(function (m) { return String(m.c).toLowerCase().indexOf(q) !== -1; });
+  }
+  function renderHistory() {
+    var box = $("history-list");
+    box.innerHTML = "";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-hgroup]"), function (b) {
+      var on = b.getAttribute("data-hgroup") === historyUI.group;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    var all = loadHistory();
+    var q = historyUI.query.trim().toLowerCase();
+    var list = all.filter(function (e) { return historyMatches(e, q); });
+    if (!list.length) {
+      var empty = document.createElement("p");
+      empty.className = "history-empty";
+      empty.textContent = all.length ? t("historyNone") : t("historyEmpty");
+      box.appendChild(empty);
+      return;
+    }
+    var groups = [], byKey = {};
+    function add(key, label, e) {
+      if (!byKey[key]) { byKey[key] = { label: label, items: [] }; groups.push(byKey[key]); }
+      byKey[key].items.push(e);
+    }
+    if (historyUI.group === "date") {
+      ["today", "yesterday", "last7", "last30", "earlier"].forEach(function (k) { byKey[k] = { label: t(k), items: [] }; groups.push(byKey[k]); });
+      list.forEach(function (e) { byKey[dateBucket(e.updated)].items.push(e); });
+    } else if (historyUI.group === "category") {
+      list.forEach(function (e) { add("c:" + (e.cn || ""), e.cn || t("noTermGroup"), e); });
+    } else {
+      list.forEach(function (e) { add("t:" + (e.termId || ""), e.s || t("noTermGroup"), e); });
+    }
+    groups.forEach(function (g) {
+      if (!g.items.length) return;
+      var sec = document.createElement("div");
+      sec.className = "hgroup";
+      var h = document.createElement("div");
+      h.className = "hgroup-title";
+      h.textContent = g.label;
+      var n = document.createElement("span");
+      n.className = "hgroup-count";
+      n.textContent = String(g.items.length);
+      h.appendChild(n);
+      sec.appendChild(h);
+      g.items.forEach(function (e) {
+        var row = document.createElement("div");
+        row.className = "hitem" + (e.id === chat.sessionId ? " current" : "");
+        var main = document.createElement("button");
+        main.type = "button";
+        main.className = "hitem-main";
+        main.setAttribute("data-open", e.id);
+        var top = document.createElement("span");
+        top.className = "hitem-term";
+        top.textContent = e.s || t("noTermGroup");
+        if (e.cn && historyUI.group !== "category") {
+          var cat = document.createElement("small");
+          cat.textContent = e.cn;
+          top.appendChild(cat);
+        }
+        main.appendChild(top);
+        var firstQ = e.msgs.filter(function (m) { return m.r === "user"; })[0];
+        var qEl = document.createElement("span");
+        qEl.className = "hitem-q";
+        qEl.textContent = firstQ ? firstQ.c : "";
+        main.appendChild(qEl);
+        var meta = document.createElement("span");
+        meta.className = "hitem-meta";
+        meta.textContent = historyTime(e.updated) + " · " + t("nQuestions")(e.msgs.filter(function (m) { return m.r === "user"; }).length);
+        main.appendChild(meta);
+        row.appendChild(main);
+        var del = document.createElement("button");
+        del.type = "button";
+        del.className = "hitem-del";
+        del.setAttribute("data-del", e.id);
+        del.setAttribute("aria-label", t("deleteItem"));
+        del.title = t("deleteItem");
+        del.textContent = "×";
+        row.appendChild(del);
+        sec.appendChild(row);
+      });
+      box.appendChild(sec);
+    });
+  }
+  function openHistoryPanel() {
+    $("history-panel").classList.remove("hidden");
+    $("btn-history").setAttribute("aria-expanded", "true");
+    renderHistory();
+    $("history-search").focus();
+  }
+  function closeHistoryPanel() {
+    $("history-panel").classList.add("hidden");
+    $("btn-history").setAttribute("aria-expanded", "false");
   }
 
   /* ---------- 聊天：消息构造 ---------- */
@@ -975,17 +1219,15 @@
   function selectTerm(id) {
     var r = TERMS.filter(function (x) { return x.id === id; })[0];
     if (!r) return;
-    chat.term = r;
-    chat.ctxCollapsed = false;
-    var last = chat.messages[chat.messages.length - 1];
-    var hasAny = chat.messages.some(function (m) { return m.role !== "context"; });
-    if (!hasAny) {
-      // 对话还没开始：词条卡已在顶部，不再加分隔线
-      chat.messages = chat.messages.filter(function (m) { return m.role !== "context"; });
-    } else if (!(last && last.role === "context" && last.term && last.term.id === r.id)) {
-      // 对话进行中换词条：加一条分隔线，标明此处起问的是新词条
-      pushMessage("context", "", r);
+    if (chat.term && chat.term.id === r.id) {
+      // 点的就是当前词条：不打断正在进行的对话
+      markSelectedCard();
+      setView("chat");
+      $("chat-input").focus();
+      return;
     }
+    // 换了词条：上一段对话已自动存入历史，这里开一段新对话
+    startSession(r);
     markSelectedCard();
     renderContextBar();
     renderMessages();
@@ -1004,6 +1246,7 @@
     chat.requestId += 1;
     chat.messages = [];
     chat.term = null;
+    chat.sessionId = null;
     chat.sending = false;
     setStatus("");
     markSelectedCard();
@@ -1113,6 +1356,7 @@
     }
     setSending(true);
     var requestId = ++chat.requestId;
+    var sid = chat.sessionId;
     var url = cfg.endpoint.replace(/\/+$/, "") + "/chat/completions";
     var payload = buildPayload(userText);
 
@@ -1126,10 +1370,15 @@
         return res.json();
       })
       .then(function (data) {
-        if (requestId !== chat.requestId) return;
         var text = data && data.choices && data.choices[0] && data.choices[0].message
           ? data.choices[0].message.content : JSON.stringify(data);
+        if (requestId !== chat.requestId) {
+          // 等待期间已换词条或另起一页：回复不进当前对话，补存到原来那段对话的历史里
+          if (sid && sid !== chat.sessionId) appendToSession(sid, "assistant", text);
+          return;
+        }
         pushMessage("assistant", text);
+        saveSession();
         setSending(false);
         renderMessages({ toReplyStart: true });
       })
@@ -1147,6 +1396,7 @@
     var text = input.value.trim();
     if (!text) return;
     pushMessage("user", text);
+    saveSession();
     input.value = "";
     // 窄屏：发出第一问后自动收起词条卡，给对话留出空间（可再展开）
     if (chat.term && !chat.ctxCollapsed && window.matchMedia && window.matchMedia("(max-width: 860px)").matches) {
@@ -1223,6 +1473,7 @@
     $("btn-lang").textContent = state.lang === "zh" ? "EN" : "中";
     if (!chat.sending) $("btn-send").textContent = t("send");
     renderSolarTerm();
+    if (!$("history-panel").classList.contains("hidden")) renderHistory();
     renderResults();
     renderContextBar();
     renderMessages();
@@ -1300,6 +1551,22 @@
 
     // 聊天面板：新对话 / 收起或移除词条 / 复制 / 重试
     $("btn-new-chat").addEventListener("click", clearChat);
+    // 查询历史
+    $("btn-history").addEventListener("click", function () {
+      if ($("history-panel").classList.contains("hidden")) openHistoryPanel(); else closeHistoryPanel();
+    });
+    $("btn-history-close").addEventListener("click", closeHistoryPanel);
+    $("btn-history-clear").addEventListener("click", clearHistory);
+    $("history-search").addEventListener("input", function (e) { historyUI.query = e.target.value; renderHistory(); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-hgroup]"), function (b) {
+      b.addEventListener("click", function () { historyUI.group = b.getAttribute("data-hgroup"); renderHistory(); });
+    });
+    $("history-list").addEventListener("click", function (e) {
+      var del = e.target.closest("[data-del]");
+      if (del) { deleteHistoryEntry(del.getAttribute("data-del")); return; }
+      var op = e.target.closest("[data-open]");
+      if (op) openHistoryEntry(op.getAttribute("data-open"));
+    });
     $("chat-context").addEventListener("click", function (e) {
       var ip = e.target.closest("[data-ipa]");
       if (ip) { toggleIpa(ip); return; }
@@ -1366,7 +1633,7 @@
       if (e.target === $("settings-modal")) closeSettings();
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") { closeSettings(); closeHelp(); }
+      if (e.key === "Escape") { closeSettings(); closeHelp(); closeHistoryPanel(); }
     });
 
     $("btn-save-settings").addEventListener("click", function () {
