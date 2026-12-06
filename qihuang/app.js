@@ -106,6 +106,7 @@
       exported: function (n) { return "已导出 " + n + " 条"; },
       exportHead: ["简体", "繁体", "拼音", "类别", "WHO", "PMPH（内部草案）", "WFCMS", "数据集英文释义", "收藏时间", "词条链接"],
       exportName: "岐黄-我的词表",
+      skipToSearch: "跳到检索框",
       focus: "专注阅读",
       focusTitle: "专注阅读（ADHD 友好）",
       focusNote: "隐藏节气、页脚出处、示例词与常用问法；卡片上的音标、复制等小按钮在鼠标移上去时才显示。下面三项可分别开关。",
@@ -454,6 +455,7 @@
       exported: function (n) { return n + " term(s) exported"; },
       exportHead: ["Simplified", "Traditional", "Pinyin", "Category", "WHO", "PMPH (internal draft)", "WFCMS", "Dataset English interpretation", "Saved at", "Term link"],
       exportName: "qihuang-my-list",
+      skipToSearch: "Skip to search",
       focus: "Focus reading",
       focusTitle: "Focus reading (ADHD-friendly)",
       focusNote: "Hides the solar term, footer, example chips and quick questions; small buttons such as IPA and Copy appear when you hover over a card. The three options below can be switched separately.",
@@ -1341,9 +1343,9 @@
   function openStats() {
     closeIntro();
     renderStats();
-    $("stats-modal").classList.remove("hidden");
+    openModalEl("stats-modal");
   }
-  function closeStats() { $("stats-modal").classList.add("hidden"); hideTip(); }
+  function closeStats() { closeModalEl("stats-modal"); hideTip(); }
   // 从统计页点进来：结果区按「译名情况」（及类别）筛选
   function applyStatFilter(k, cn) {
     closeStats();
@@ -1857,8 +1859,12 @@
     $("history-search").focus();
   }
   function closeHistoryPanel() {
-    $("history-panel").classList.add("hidden");
+    var panel = $("history-panel");
+    if (panel.classList.contains("hidden")) return;
+    var inside = panel.contains(document.activeElement);
+    panel.classList.add("hidden");
     $("btn-history").setAttribute("aria-expanded", "false");
+    if (inside) $("btn-history").focus();
   }
 
   /* ---------- 聊天：消息构造 ---------- */
@@ -2696,6 +2702,60 @@
     $("btn-theme").setAttribute("title", state.theme === "dark" ? t("themeLight") : t("themeDark"));
   }
 
+  /* ---------- 弹窗的键盘与读屏支持（WCAG 2.4.3）----------
+   * 打开：记住打开前的焦点，把焦点移进弹窗；弹窗背后的页面设为 inert（不能点、不能 Tab 到、读屏不读）。
+   * 关闭：解除 inert；若焦点还在弹窗里或已丢失，就送回打开它的按钮。 */
+  var MODAL_IDS = ["intro-modal", "help-modal", "settings-modal", "stats-modal"];
+  var modalReturn = {};
+  function openModalEl(id, focusEl) {
+    var ov = $(id);
+    var wasHidden = ov.classList.contains("hidden");
+    if (wasHidden) modalReturn[id] = document.activeElement;
+    ov.classList.remove("hidden");
+    syncInert();
+    var target = focusEl || ov.querySelector(".modal");
+    if (target && target.focus) target.focus();
+  }
+  function closeModalEl(id) {
+    var ov = $(id);
+    if (ov.classList.contains("hidden")) return false;
+    var focusInside = ov.contains(document.activeElement) || document.activeElement === document.body || !document.activeElement;
+    ov.classList.add("hidden");
+    syncInert();
+    var back = modalReturn[id];
+    modalReturn[id] = null;
+    if (focusInside && back && back.focus && document.body.contains(back) && !back.closest(".hidden")) back.focus();
+    return true;
+  }
+  function openModalId() {
+    for (var i = 0; i < MODAL_IDS.length; i++) if (!$(MODAL_IDS[i]).classList.contains("hidden")) return MODAL_IDS[i];
+    return null;
+  }
+  function syncInert() {
+    var open = openModalId();
+    var bg = [document.querySelector(".skip-link"), document.querySelector(".topbar"), $("layout"), document.querySelector(".mobile-tabs")];
+    MODAL_IDS.forEach(function (id) { if (id !== open) bg.push($(id)); });
+    bg.forEach(function (el) {
+      if (!el) return;
+      if (open) { el.setAttribute("inert", ""); el.setAttribute("aria-hidden", "true"); }
+      else { el.removeAttribute("inert"); el.removeAttribute("aria-hidden"); }
+    });
+  }
+  // 旧浏览器不支持 inert 时的兜底：Tab 在弹窗内循环
+  function trapTab(e) {
+    var id = openModalId();
+    if (!id || e.key !== "Tab") return;
+    var box = $(id).querySelector(".modal");
+    var items = Array.prototype.filter.call(box.querySelectorAll("button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex='-1'])"), function (el) {
+      return !el.disabled && el.offsetParent !== null;
+    });
+    if (!items.length) return;
+    var first = items[0], last = items[items.length - 1];
+    if (!box.contains(document.activeElement)) { e.preventDefault(); first.focus(); return; }
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === box)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+
   /* ---------- 设置弹窗 ---------- */
   function openSettings(focusKey) {
     $("set-lang").value = state.lang;
@@ -2707,8 +2767,7 @@
     $("set-model").value = cfg.model;
     $("set-apikey").value = cfg.key;
     $("settings-msg").textContent = "";
-    $("settings-modal").classList.remove("hidden");
-    if (focusKey === true) $("set-apikey").focus();
+    openModalEl("settings-modal", focusKey === true ? $("set-apikey") : null);
   }
   // 换服务商：选 DeepSeek 时自动填好地址和模型；换成其他时清掉 DeepSeek 的默认值，留给使用者填写
   function onProviderChange() {
@@ -2756,7 +2815,7 @@
       box.appendChild(b);
     });
   }
-  function openIntro() { renderIntro(); $("intro-modal").classList.remove("hidden"); }
+  function openIntro() { renderIntro(); openModalEl("intro-modal"); }
   function introAction(k) {
     closeIntro();
     if (k === "search") { setView("search"); $("search-input").focus(); }
@@ -2768,11 +2827,10 @@
     else if (k === "help") openHelp();
   }
   function closeIntro() {
-    if ($("intro-modal").classList.contains("hidden")) return;
-    $("intro-modal").classList.add("hidden");
+    if (!closeModalEl("intro-modal")) return;
     localStorage.setItem("qh_intro_seen", "1");
   }
-  function closeSettings() { $("settings-modal").classList.add("hidden"); }
+  function closeSettings() { closeModalEl("settings-modal"); }
 
   /* ---------- 帮助弹窗：首次访问自动弹出一次，之后只在点「?」时显示 ---------- */
   var HELP_ICONS = {
@@ -2829,10 +2887,9 @@
       notes.appendChild(li);
     });
   }
-  function openHelp() { renderHelp(); $("help-modal").classList.remove("hidden"); }
+  function openHelp() { renderHelp(); openModalEl("help-modal"); }
   function closeHelp() {
-    if ($("help-modal").classList.contains("hidden")) return;
-    $("help-modal").classList.add("hidden");
+    if (!closeModalEl("help-modal")) return;
     localStorage.setItem("qh_intro_seen", "1");
   }
 
@@ -3047,6 +3104,7 @@
     });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") { closeSettings(); closeHelp(); closeIntro(); closeStats(); closeHistoryPanel(); }
+      trapTab(e);
     });
 
     $("btn-save-settings").addEventListener("click", function () {
