@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>岐黄 · 中医术语查证与对话</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g fill='%23fffdf8' stroke='%232a231c' stroke-width='1.8' stroke-linejoin='round'><path d='M16 14Q11 12 3 13V28Q11 27 16 29Z'/><path d='M16 14Q21 12 29 13V28Q21 27 16 29Z'/></g><g stroke='%232a231c' stroke-width='1.5' stroke-linecap='round' opacity='.6'><line x1='8' y1='16' x2='8' y2='25'/><line x1='12' y1='16' x2='12' y2='26'/><line x1='19.5' y1='18' x2='26' y2='17'/><line x1='19.5' y1='22.5' x2='26' y2='21.5'/></g><path d='M16 14C16 10 17 7 19 5' fill='none' stroke='%239e2b20' stroke-width='1.8' stroke-linecap='round'/><path d='M16.2 11C12 11 10 8.5 9.6 5.2C13 5.6 16 7.6 16.2 11z' fill='%239e2b20'/><path d='M17.4 7.6C19 4 22 2.8 25.2 3.6C23.8 6.6 20.8 8.2 17.4 7.6z' fill='%239e2b20'/></svg>">
-<link rel="stylesheet" href="style.css?v=stats-20261206">
+<link rel="stylesheet" href="style.css?v=offline-20261206">
 </head>
 <body>
 <header class="topbar">
@@ -118,6 +118,7 @@
       </span>
     </div>
     <p class="result-count" id="result-count" role="status"></p>
+    <p id="dif-legend" class="dif-legend hidden"><mark class="dif dif-diff">abc</mark> <mark class="dif dif-case">Abc</mark> <span data-i18n="difLegend">标色的词表示与其他来源写法不同，虚线表示只有大小写不同。可在设置里关闭。</span></p>
 
     <div id="results" class="results" aria-label="检索结果" data-i18n-aria="ariaResults"></div>
     <p id="empty-state" class="empty-state hidden"></p>
@@ -127,6 +128,7 @@
         <p class="colophon-title" data-i18n="footTitle">本站数据出处</p>
         <p data-i18n="foot1">数据来源：梁昊、吴佳泽、段伦慧、彭清华、胡志希、周小青《中英对照中医药术语数据集》，《中国科学数据》2021, 6(3)。</p>
         <p data-i18n="ipaNote"></p>
+        <p data-i18n="offlineNote">第一次打开后，网页和术语数据会存在本浏览器里，以后打开更快，没网也能查词；对话需要联网。</p>
         <p data-i18n="foot2">说明：PMPH 对应资料为《中医英语术语（内部草案）》，非正式出版标准；某来源列为空仅表示本数据集中无该记录，不代表原始出版物未收录该术语。</p>
       </div>
     </footer>
@@ -269,6 +271,7 @@
     <h3 class="section-title" data-i18n="helpSearch">检索</h3>
     <p class="help-text" id="search-hint" data-i18n="hint">支持简体、繁体中文、拼音（可省略声调）与英文检索；三个英文译名来源分列显示，并可从结果卡片加入对话。</p>
     <p class="help-text" data-i18n="ipaNote"></p>
+    <p class="help-text" data-i18n="offlineNote"></p>
     <h3 class="section-title" data-i18n="helpChat">对话</h3>
     <p class="help-text" id="help-welcome" data-i18n="welcome"></p>
     <h3 class="section-title" data-i18n="helpSource">来源记录与批注</h3>
@@ -301,6 +304,10 @@
         <option value="light" data-i18n="themeLight">日间</option>
         <option value="dark" data-i18n="themeDark">夜读</option>
       </select>
+    </div>
+    <div class="setting-row">
+      <label for="set-diff" data-i18n="difSetting">标出译名差异</label>
+      <span class="setting-check"><input id="set-diff" type="checkbox" checked> <small data-i18n="difSettingNote">开启后，各家译名中与其他来源写法不同的词会标色。</small></span>
     </div>
 
     <h3 class="section-title" data-i18n="aiSettings">对话模型（可选）</h3>
@@ -343,6 +350,6 @@
 
 <script src="data.js"></script>
 <script src="ipa.js"></script>
-<script src="app.js?v=stats-20261206"></script>
+<script src="app.js?v=offline-20261206"></script>
 </body>
 </html>

@@ -26,6 +26,7 @@
     category: "",
     favView: false,   // 检索区是否只看「我的词表」
     statFilter: "",   // 统计页点进来的「译名情况」筛选：diff / only / same / none
+    diffHl: localStorage.getItem("qh_diff_hl") !== "0",   // 标出三家译名的差异（默认开）
   };
   var chat = {
     messages: [],   // {role:'user'|'assistant'|'notice'|'error'|'context', content, term?}
@@ -96,6 +97,14 @@
       exported: function (n) { return "已导出 " + n + " 条"; },
       exportHead: ["简体", "繁体", "拼音", "类别", "WHO", "PMPH（内部草案）", "WFCMS", "数据集英文释义", "收藏时间", "词条链接"],
       exportName: "岐黄-我的词表",
+      offlineChat: "当前没有联网，无法生成回答。查术语、批量查词、统计等功能离线也能用；联网后点「重试」。",
+      offlineReady: "已存到本浏览器：以后打开更快，没网也能查词",
+      difTip: "与其他来源的写法不同",
+      difCaseTip: "与其他来源只有大小写不同",
+      difSpaceOnly: "三家写法只在空格上不同。",
+      difSetting: "标出译名差异",
+      difSettingNote: "开启后，各家译名中与其他来源写法不同的词会标色；只有大小写不同的用虚线标出。",
+      difLegend: "标色的词表示与其他来源写法不同，虚线表示只有大小写不同。可在设置里关闭。",
       stats: "译名统计",
       statsTitle: "译名差异统计",
       statsLead: function (n) { return "本数据集共 " + n + " 条术语，比较 WHO、PMPH（内部草案）、WFCMS 三家的英文译名。点任意色块或数字，即可列出对应词条。"; },
@@ -183,7 +192,7 @@
       askAbout: "围绕此术语提问",
       searchTitle: "术语检索",
       searchPlaceholder: "输入简体/繁体、拼音或英文检索，如：经络 / jing luo / liver fire",
-      hint: "支持简体、繁体中文、拼音（可省略声调）与英文检索；三个英文译名来源分列显示，并可从结果卡片加入对话。\n点「收藏」可把词条收进「我的词表」，在那里可导出成表格；点「复制链接」可把词条发给别人，对方打开即定位到该词条。\n穴位译名常写作国际编号（如 BL 57），卡片下方的「编号说明」会注明含义；这是界面注释，不属于来源记录。\n点「批量查词」可粘贴一整段中文，一次找出其中所有术语及三家译名，可全部收藏或导出表格。",
+      hint: "支持简体、繁体中文、拼音（可省略声调）与英文检索；三个英文译名来源分列显示，并可从结果卡片加入对话。\n点「收藏」可把词条收进「我的词表」，在那里可导出成表格；点「复制链接」可把词条发给别人，对方打开即定位到该词条。\n穴位译名常写作国际编号（如 BL 57），卡片下方的「编号说明」会注明含义；这是界面注释，不属于来源记录。\n点「批量查词」可粘贴一整段中文，一次找出其中所有术语及三家译名，可全部收藏或导出表格。\n三家译名中与其他来源写法不同的词会标色（虚线表示只有大小写不同），可在设置里关闭。",
       allCategories: "全部类别",
       noInput: "输入关键词开始检索，或从类别筛选。",
       noResult: "本数据集中未检得此条。",
@@ -238,6 +247,7 @@
       ipaUK: "英",
       ipaNone: "这一行没有需要标音的英文词。",
       ipaNoData: "音标表未载入。",
+      offlineNote: "第一次打开后，网页和术语数据会存在本浏览器里，以后打开更快，没网也能查词；对话需要联网。上线新版后刷新即可看到。",
       ipaNote: "音标：常见词取自 ipa-dict 美式音标（MIT 许可，源自 CMU 发音词典），生僻词补自英文维基词典 Wiktionary（CC BY-SA 4.0），已统一写法；少数复数、-ed、-ing 形式按原形推导；标「英」的只查到英式读音。虚词与 BL、GB 等穴位代码不标。音标表按 CC BY-SA 4.0 提供，仅供参考。",
       foot2: "说明：PMPH 对应资料为《中医英语术语（内部草案）》，非正式出版标准；字段对应关系依据数据论文说明（WHO / PMPH / WFCMS 依次对应第 1–3 个英文译名列）。某来源列为空仅表示本数据集中无该记录，不代表原始出版物未收录该术语。",
       ariaLang: "切换界面语言",
@@ -398,6 +408,14 @@
       exported: function (n) { return n + " term(s) exported"; },
       exportHead: ["Simplified", "Traditional", "Pinyin", "Category", "WHO", "PMPH (internal draft)", "WFCMS", "Dataset English interpretation", "Saved at", "Term link"],
       exportName: "qihuang-my-list",
+      offlineChat: "You are offline, so no answer can be generated. Search, batch lookup and statistics still work offline; click Retry once you are back online.",
+      offlineReady: "Saved in this browser: faster next time, and term search works offline",
+      difTip: "Differs from the other sources",
+      difCaseTip: "Differs from the other sources only in capitalisation",
+      difSpaceOnly: "The renderings differ only in spacing.",
+      difSetting: "Highlight differences",
+      difSettingNote: "When on, words in a rendering that differ from the other sources are highlighted; capitalisation-only differences are underlined with dots.",
+      difLegend: "Highlighted words differ from the other sources; a dotted underline means only capitalisation differs. You can turn this off in Settings.",
       stats: "Statistics",
       statsTitle: "Rendering statistics",
       statsLead: function (n) { return "This dataset has " + n + " terms. The English renderings from WHO, PMPH (internal draft) and WFCMS are compared. Click any block or number to list those terms."; },
@@ -485,7 +503,7 @@
       askAbout: "Ask about this term",
       searchTitle: "Term Search",
       searchPlaceholder: "Search by Chinese, pinyin, or English, e.g. 经络 / jing luo / liver fire",
-      hint: "Search by Simplified/Traditional Chinese, pinyin (tones optional), or English. The three English name sources are listed separately and can be added to the chat.\nClick Save to add a term to My list, which can be exported as a spreadsheet; click Copy link to share a term — the link opens straight to it.\nAcupoint renderings are often written as international codes (e.g. BL 57); the Code key under the card explains them. It is an interface note, not a source record.\nUse Batch lookup to paste a whole Chinese passage and list every term in it with the three renderings; save them all or export them.",
+      hint: "Search by Simplified/Traditional Chinese, pinyin (tones optional), or English. The three English name sources are listed separately and can be added to the chat.\nClick Save to add a term to My list, which can be exported as a spreadsheet; click Copy link to share a term — the link opens straight to it.\nAcupoint renderings are often written as international codes (e.g. BL 57); the Code key under the card explains them. It is an interface note, not a source record.\nUse Batch lookup to paste a whole Chinese passage and list every term in it with the three renderings; save them all or export them.\nWords that differ between the sources are highlighted (a dotted underline means capitalisation only); you can turn this off in Settings.",
       allCategories: "All categories",
       noInput: "Type a keyword to search, or filter by category.",
       noResult: "No matching record in this dataset.",
@@ -540,6 +558,7 @@
       ipaUK: "UK",
       ipaNone: "No English words to transcribe in this line.",
       ipaNoData: "Pronunciation table not loaded.",
+      offlineNote: "After the first visit, the page and term data are stored in this browser, so it opens faster and term search works offline; chat needs a connection. Refresh to get a new version once it is published.",
       ipaNote: "Pronunciation: common words from ipa-dict General American (MIT licence, derived from the CMU Pronouncing Dictionary); rarer words from English Wiktionary (CC BY-SA 4.0), normalized; a few plural, -ed and -ing forms are derived from the base form; entries marked UK have only a British pronunciation. Function words and acupoint codes such as BL or GB are skipped. The table is provided under CC BY-SA 4.0, for reference only.",
       foot2: "Note: PMPH corresponds to the 'internal draft' of English terminology of Chinese medicine, not a formally published standard. Column-source mapping follows the dataset paper (WHO / PMPH / WFCMS correspond to the 1st–3rd English name columns in that order). An empty source field only means the record is absent from this dataset, not that the original publication lacks the term.",
       ariaLang: "Switch UI language",
@@ -826,16 +845,70 @@
     return line;
   }
 
+  /* ---------- 译名差异高亮：只改显示，不改数据 ----------
+   * 把各家译名切成词与符号；某个词在其他任一有记录的来源里找不到（按出现次数比），就标为不同；
+   * 只是大小写不同的单独标为「大小写不同」；只差空格的另加一行说明。 */
+  var DIFF_TOK = /[A-Za-z0-9\u00C0-\u024F'’\-]+|\s+|[^\sA-Za-z0-9\u00C0-\u024F'’\-]/g;
+  function diffMarks(r) {
+    var keys = SOURCES.map(function (s) { return s.key; }).filter(function (k) { return r[k]; });
+    if (keys.length < 2) return null;
+    if (keys.every(function (k) { return r[k] === r[keys[0]]; })) return null;
+    var toks = {}, exact = {}, lower = {};
+    keys.forEach(function (k) {
+      toks[k] = r[k].match(DIFF_TOK) || [];
+      exact[k] = {}; lower[k] = {};
+      toks[k].forEach(function (w) {
+        if (/^\s+$/.test(w)) return;
+        exact[k][w] = (exact[k][w] || 0) + 1;
+        var l = w.toLowerCase();
+        lower[k][l] = (lower[k][l] || 0) + 1;
+      });
+    });
+    var out = { any: false };
+    keys.forEach(function (k) {
+      var seenE = {}, seenL = {};
+      out[k] = toks[k].map(function (w) {
+        if (/^\s+$/.test(w)) return { t: w, k: "" };
+        var l = w.toLowerCase();
+        seenE[w] = (seenE[w] || 0) + 1;
+        seenL[l] = (seenL[l] || 0) + 1;
+        var others = keys.filter(function (o) { return o !== k; });
+        var eShared = others.every(function (o) { return (exact[o][w] || 0) >= seenE[w]; });
+        var lShared = others.every(function (o) { return (lower[o][l] || 0) >= seenL[l]; });
+        var kind = eShared ? "" : (lShared ? "case" : "diff");
+        if (kind) out.any = true;
+        return { t: w, k: kind };
+      });
+    });
+    return out;
+  }
+  function diffHtml(parts) {
+    return parts.map(function (p) {
+      return p.k ? '<mark class="dif dif-' + p.k + '" title="' + esc(t(p.k === "case" ? "difCaseTip" : "difTip")) + '">' + esc(p.t) + "</mark>" : esc(p.t);
+    }).join("");
+  }
+  function diffFill(el, parts) {
+    parts.forEach(function (p) {
+      if (!p.k) { el.appendChild(document.createTextNode(p.t)); return; }
+      var m = document.createElement("mark");
+      m.className = "dif dif-" + p.k;
+      m.title = t(p.k === "case" ? "difCaseTip" : "difTip");
+      m.textContent = p.t;
+      el.appendChild(m);
+    });
+  }
+
   function sourceRowsHtml(r) {
+    var dm = state.diffHl ? diffMarks(r) : null;
     return '<div class="src-list">' + SOURCES.map(function (s) {
       var v = r[s.key];
       var tag = '<span class="src-tag"><i class="' + s.dot + '"></i>' + esc(t(s.key)) +
         (s.draft ? ' <span class="draft">' + esc(t("pmphDraft")) + "</span>" : "") + "</span>";
       if (!v) return '<div class="src-row">' + tag + '<span class="src-missing">— ' + esc(t("missing")) + "</span><span></span></div>";
-      return '<div class="src-row">' + tag + '<span class="src-en">' + esc(v) + "</span>" +
+      return '<div class="src-row">' + tag + '<span class="src-en">' + (dm ? diffHtml(dm[s.key]) : esc(v)) + "</span>" +
         '<span class="row-acts"><button type="button" class="copy-btn ipa-btn" aria-expanded="false" data-ipa="' + esc(v) + '">' + esc(t("ipa")) + "</button>" +
         '<button type="button" class="copy-btn" data-copy="' + esc(v) + '">' + esc(t("copy")) + "</button></span></div>";
-    }).join("") + acuNoteHtml(r) + "</div>";
+    }).join("") + (dm && !dm.any ? '<div class="dif-note">' + esc(t("difSpaceOnly")) + "</div>" : "") + acuNoteHtml(r) + "</div>";
   }
 
   /* ---------- 我的词表（收藏）：只存词条编号与收藏时间，存在本浏览器 localStorage ---------- */
@@ -1289,6 +1362,7 @@
       list = (list || TERMS).filter(function (r) { return statusCode(r) === state.statFilter; });
     }
     $("stat-bar").classList.toggle("hidden", !state.statFilter);
+    $("dif-legend").classList.add("hidden");
     if (state.statFilter) $("stat-bar-text").textContent = t("statFilterLabel")(t("stat_" + state.statFilter), state.category);
     $("fav-bar").classList.toggle("hidden", !favs);
     $("btn-export").disabled = !(list && list.length);
@@ -1308,6 +1382,7 @@
     }
     countEl.textContent = favs ? t("favCount")(list.length, favs.length) : t("resultCount")(list.length, TERMS.length);
     emptyState.classList.add("hidden");
+    $("dif-legend").classList.toggle("hidden", !state.diffHl);
 
     var favOn = favs ? inFav : favSet();
     results.innerHTML = list.slice(0, MAX_SHOW).map(function (r) {
@@ -1425,6 +1500,7 @@
   function renderBatchResults() {
     var results = $("results"), emptyState = $("empty-state"), countEl = $("result-count");
     results.innerHTML = "";
+    $("dif-legend").classList.add("hidden");
     renderBatchMarked();
     var res = batch.result;
     lastShownList = res ? res.list : [];
@@ -1442,6 +1518,7 @@
       return;
     }
     emptyState.classList.add("hidden");
+    $("dif-legend").classList.toggle("hidden", !state.diffHl);
     var favOn = favSet();
     results.innerHTML = res.list.slice(0, MAX_SHOW).map(function (r) {
       return termCardHtml(r, { fav: !!favOn[r.id], times: res.times[r.id] });
@@ -1847,6 +1924,7 @@
   }
 
   function sourceListNode(r) {
+    var dm = state.diffHl ? diffMarks(r) : null;
     var list = document.createElement("div");
     list.className = "src-list";
     SOURCES.forEach(function (s) {
@@ -1869,7 +1947,7 @@
       var v = r[s.key];
       if (v) {
         val.className = "src-en";
-        val.textContent = v;
+        if (dm) diffFill(val, dm[s.key]); else val.textContent = v;
         row.appendChild(val);
         var acts = document.createElement("span");
         acts.className = "row-acts";
@@ -1895,6 +1973,12 @@
       }
       list.appendChild(row);
     });
+    if (dm && !dm.any) {
+      var dn = document.createElement("div");
+      dn.className = "dif-note";
+      dn.textContent = t("difSpaceOnly");
+      list.appendChild(dn);
+    }
     var acu = acuNoteNode(r);
     if (acu) list.appendChild(acu);
     return list;
@@ -2333,7 +2417,7 @@
       })
       .catch(function (err) {
         if (requestId !== chat.requestId) return;
-        pushMessage("error", t("errorPrefix") + (err && err.message ? err.message : String(err)));
+        pushMessage("error", navigator.onLine === false ? t("offlineChat") : t("errorPrefix") + (err && err.message ? err.message : String(err)));
         setSending(false);
         renderMessages();
       });
@@ -2446,6 +2530,7 @@
   function openSettings(focusKey) {
     $("set-lang").value = state.lang;
     $("set-theme").value = state.theme;
+    $("set-diff").checked = state.diffHl;
     var cfg = getAIConfig();
     $("set-provider").value = cfg.provider;
     $("set-endpoint").value = cfg.endpoint;
@@ -2700,6 +2785,12 @@
     });
     $("btn-settings").addEventListener("click", function () { openSettings(); });
     $("set-provider").addEventListener("change", onProviderChange);
+    $("set-diff").addEventListener("change", function () {
+      state.diffHl = $("set-diff").checked;
+      localStorage.setItem("qh_diff_hl", state.diffHl ? "1" : "0");
+      renderResults();
+      renderContextBar();
+    });
     $("btn-setup").addEventListener("click", function () { openSettings(true); });
     $("intro-features").addEventListener("click", function (e) {
       var it = e.target.closest("[data-intro]");
@@ -2753,4 +2844,15 @@
   updateSetupCard();
   // 新用户第一次到首页时弹一次功能选择；从分享链接进来的先看词条，回首页时再弹
   if (!openedByLink && !localStorage.getItem("qh_intro_seen")) openIntro();
+
+  /* 离线缓存：只在正式网站（https）启用；本地预览默认不启用，免得改代码后看到旧文件（加 ?sw=1 可在本地测试） */
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || /[?&]sw=1\b/.test(location.search))) {
+    window.addEventListener("load", function () {
+      var hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.register("sw.js").then(function () {
+        if (hadController) return;
+        navigator.serviceWorker.addEventListener("controllerchange", function () { showToast(t("offlineReady")); });
+      }).catch(function () {});
+    });
+  }
 })();
