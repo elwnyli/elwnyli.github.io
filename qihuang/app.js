@@ -27,7 +27,18 @@
     favView: false,   // 检索区是否只看「我的词表」
     statFilter: "",   // 统计页点进来的「译名情况」筛选：diff / only / same / none
     diffHl: localStorage.getItem("qh_diff_hl") !== "0",   // 标出三家译名的差异（默认开）
+    focus: localStorage.getItem("qh_focus") === "1",       // 专注阅读模式（默认关）
+    focusOpts: (function () {
+      var d = { big: true, page: true, chunk: true };
+      try { var o = JSON.parse(localStorage.getItem("qh_focus_opts") || "{}"); ["big", "page", "chunk"].forEach(function (k) { if (typeof o[k] === "boolean") d[k] = o[k]; }); } catch (e) {}
+      return d;
+    })(),
   };
+  // 专注阅读：结果分批显示（每次 10 条）
+  var paging = { key: "", n: 10 };
+  var PAGE_STEP = 10;
+  function pagingOn() { return state.focus && state.focusOpts.page; }
+  function chunkOn() { return state.focus && state.focusOpts.chunk; }
   var chat = {
     messages: [],   // {role:'user'|'assistant'|'notice'|'error'|'context', content, term?}
     term: null,     // 当前选择的词条（来源记录）
@@ -51,13 +62,11 @@
       send: "发送",
       sending: "发送中…",
       sendingBtn: "发送中…",
-      welcome: "可以连续提问。先在检索区查到术语，点结果卡片把该词条加入对话，再提问。没有选定词条时，批注不会给出任何译名，只会提示先选词条。\n换选另一个词条时，右侧会开始新的对话，上一段对话自动存进「历史」，可按日期、类别或词条查找。\n未配置 API 地址与密钥时，术语检索与来源对照仍可正常使用。",
       roleUser: "我",
       roleAssistant: "模型生成（需人工核查）",
       roleNotice: "提示",
       roleError: "请求失败",
       roleContext: "术语上下文（来源记录）",
-      ctxNote: "对话区顶部的词条卡是本地数据集中的来源记录，不是模型生成内容；某来源显示「本数据无记录」，只表示本数据集中没有该记录，不代表原始出版物未收录。",
       helpTitle: "使用帮助",
       history: "历史",
       historyTitle: "查询历史",
@@ -97,6 +106,16 @@
       exported: function (n) { return "已导出 " + n + " 条"; },
       exportHead: ["简体", "繁体", "拼音", "类别", "WHO", "PMPH（内部草案）", "WFCMS", "数据集英文释义", "收藏时间", "词条链接"],
       exportName: "岐黄-我的词表",
+      focus: "专注阅读",
+      focusTitle: "专注阅读（ADHD 友好）",
+      focusNote: "隐藏节气、页脚出处、示例词与常用问法；卡片上的音标、复制等小按钮在鼠标移上去时才显示。下面三项可分别开关。",
+      focusSetting: "开启专注阅读",
+      focusBig: "字号与行距放大",
+      focusPage: "检索结果每次显示 10 条",
+      focusChunk: "AI 回答按小节分块，默认只展开结论",
+      focusOnToast: "已开启专注阅读，可在设置里调整",
+      focusOffToast: "已关闭专注阅读",
+      expandAll: "展开全部",
       offlineChat: "当前没有联网，无法生成回答。查术语、批量查词、统计等功能离线也能用；联网后点「重试」。",
       offlineReady: "已存到本浏览器：以后打开更快，没网也能查词",
       difTip: "与其他来源的写法不同",
@@ -182,9 +201,38 @@
         if (g[0] === "s") return c + g[1] + "第 " + n + " 条标准线";
         return c + "耳穴·" + g[1] + "第 " + n + " 区";
       },
-      helpSearch: "检索",
-      helpChat: "对话",
-      helpSource: "来源记录与批注",
+      helpLead: "查术语不需要任何设置；对话是可选功能，需要时在 ⚙ 设置里填一个 API Key。",
+      helpFeatures: "常用功能",
+      helpMarks: "卡片上的标记",
+      helpNotes: "使用须知",
+      helpSources: "数据、音标的来源与许可",
+      helpItems: [
+        ["search", "查术语", "输入中文、拼音或英文，对照三家英文译名"],
+        ["batch", "批量查词", "粘贴一段中文，一次找出其中所有术语"],
+        ["chat", "围绕词条提问", "点卡片上的「围绕此术语提问」，再输入问题"],
+        ["favs", "我的词表", "点「收藏」收进来，可导出成表格"],
+        ["link", "复制链接", "发给别人，对方打开就是这个词条"],
+        ["ipa", "音标", "点译名旁的「音标」查看读音"],
+        ["stats", "译名统计", "三家异同一览，点数字列出对应词条"],
+        ["history", "查询历史", "换词条时自动存档，按日期、类别、词条查找"],
+        ["backup", "备份", "在 ⚙ 设置里导出、导入，换设备时用"],
+        ["focus", "专注阅读", "右上角的靶心按钮：少干扰、字大、分批、分块"],
+      ],
+      helpMarkItems: [
+        ["dif", "与其他来源写法不同（可在设置里关闭标色）"],
+        ["case", "只有大小写不同"],
+        ["missing", "本数据集没有这一条，不代表原书没收"],
+        ["draft", "PMPH 资料是内部草案，不是正式出版标准"],
+        ["acu", "解释 BL 57 等穴位编号；是界面注释，不是来源记录"],
+        ["note", "对话里的回答由 AI 生成，需要人工核查"],
+      ],
+      helpNoteItems: [
+        "对话区顶部的词条卡是数据集里的原始记录；AI 的回答只供翻译参考，不构成标准译名认定。",
+        "没有选定词条时，AI 不会给出任何译名，只会提示先选词条。",
+        "打开过一次后，没网也能查词；对话需要联网。",
+        "收藏、历史和 API Key 都只存在本浏览器，不会上传。",
+      ],
+      helpMarkSamples: { dif: "abc", case: "Abc", missing: "— 本数据无记录", draft: "内部草案", acu: "编号说明", note: "批注" },
       helpOk: "知道了",
       ariaHelp: "使用帮助",
       ctxCurrent: "当前词条",
@@ -192,11 +240,11 @@
       askAbout: "围绕此术语提问",
       searchTitle: "术语检索",
       searchPlaceholder: "输入简体/繁体、拼音或英文检索，如：经络 / jing luo / liver fire",
-      hint: "支持简体、繁体中文、拼音（可省略声调）与英文检索；三个英文译名来源分列显示，并可从结果卡片加入对话。\n点「收藏」可把词条收进「我的词表」，在那里可导出成表格；点「复制链接」可把词条发给别人，对方打开即定位到该词条。\n穴位译名常写作国际编号（如 BL 57），卡片下方的「编号说明」会注明含义；这是界面注释，不属于来源记录。\n点「批量查词」可粘贴一整段中文，一次找出其中所有术语及三家译名，可全部收藏或导出表格。\n三家译名中与其他来源写法不同的词会标色（虚线表示只有大小写不同），可在设置里关闭。",
       allCategories: "全部类别",
       noInput: "输入关键词开始检索，或从类别筛选。",
       noResult: "本数据集中未检得此条。",
-      resultCount: function (n, total) { return "匹配 " + n + " 条（共 " + total + " 条数据）" + (n > 200 ? "，仅显示前 200 条" : ""); },
+      resultCount: function (n, total, paged) { return "匹配 " + n + " 条（共 " + total + " 条数据）" + (n > 200 && !paged ? "，仅显示前 200 条" : ""); },
+      showMore: function (k, left) { return "再显示 " + k + " 条（还有 " + left + " 条）"; },
       who: "WHO",
       pmph: "PMPH",
       wfcms: "WFCMS",
@@ -362,13 +410,11 @@
       send: "Send",
       sending: "Sending…",
       sendingBtn: "Sending…",
-      welcome: "You can ask follow-up questions in a row. Find a term in the search panel and click its card to add it to the chat, then ask. Without a selected term, the notes give no rendering at all and only ask you to select a term.\nWhen you pick another term, a new conversation starts on the right and the previous one is saved to History, where you can browse by date, category or term.\nWithout an API address and key configured, term search and source comparison still work.",
       roleUser: "You",
       roleAssistant: "Model-generated (verify manually)",
       roleNotice: "Notice",
       roleError: "Request failed",
       roleContext: "Term context (source records)",
-      ctxNote: "The term card at the top of the chat holds source records from the local dataset, not model output. \"Not recorded in this dataset\" only means this dataset has no record; it does not mean the original publication omits the term.",
       helpTitle: "Help",
       history: "History",
       historyTitle: "Query history",
@@ -408,6 +454,16 @@
       exported: function (n) { return n + " term(s) exported"; },
       exportHead: ["Simplified", "Traditional", "Pinyin", "Category", "WHO", "PMPH (internal draft)", "WFCMS", "Dataset English interpretation", "Saved at", "Term link"],
       exportName: "qihuang-my-list",
+      focus: "Focus reading",
+      focusTitle: "Focus reading (ADHD-friendly)",
+      focusNote: "Hides the solar term, footer, example chips and quick questions; small buttons such as IPA and Copy appear when you hover over a card. The three options below can be switched separately.",
+      focusSetting: "Turn on focus reading",
+      focusBig: "Larger text and line spacing",
+      focusPage: "Show 10 search results at a time",
+      focusChunk: "Split AI answers into sections; only the conclusion is open",
+      focusOnToast: "Focus reading on; adjust it in Settings",
+      focusOffToast: "Focus reading off",
+      expandAll: "Expand all",
       offlineChat: "You are offline, so no answer can be generated. Search, batch lookup and statistics still work offline; click Retry once you are back online.",
       offlineReady: "Saved in this browser: faster next time, and term search works offline",
       difTip: "Differs from the other sources",
@@ -493,9 +549,38 @@
         if (g[0] === "s") return c + g[2] + " line " + n;
         return c + "auricular point, " + g[2] + " zone " + n;
       },
-      helpSearch: "Search",
-      helpChat: "Chat",
-      helpSource: "Source records and notes",
+      helpLead: "Searching terms needs no setup. Chat is optional: enter an API key in ⚙ Settings when you want it.",
+      helpFeatures: "Main features",
+      helpMarks: "Marks on the cards",
+      helpNotes: "Good to know",
+      helpSources: "Sources and licences for the data and IPA",
+      helpItems: [
+        ["search", "Search terms", "Type Chinese, pinyin or English to compare the three English renderings"],
+        ["batch", "Batch lookup", "Paste a Chinese passage to find every term in it"],
+        ["chat", "Ask about a term", "Click 'Ask about this term' on a card, then type your question"],
+        ["favs", "My list", "Click Save to keep a term; export the list as a spreadsheet"],
+        ["link", "Copy link", "Send it to someone; it opens straight to the term"],
+        ["ipa", "IPA", "Click IPA beside a rendering to see its pronunciation"],
+        ["stats", "Statistics", "How the sources agree; click a number to list the terms"],
+        ["history", "Query history", "Saved automatically when you switch terms; browse by date, category or term"],
+        ["backup", "Backup", "Export or import in ⚙ Settings when you change devices"],
+        ["focus", "Focus reading", "The target button at the top right: fewer distractions, larger text, paging, sections"],
+      ],
+      helpMarkItems: [
+        ["dif", "Differs from the other sources (can be turned off in Settings)"],
+        ["case", "Differs only in capitalisation"],
+        ["missing", "Not in this dataset; it does not mean the original publication lacks it"],
+        ["draft", "PMPH is an internal draft, not a formally published standard"],
+        ["acu", "Explains acupoint codes such as BL 57; an interface note, not a source record"],
+        ["note", "Answers in the chat are AI-generated and need manual checking"],
+      ],
+      helpNoteItems: [
+        "The term card at the top of the chat holds the dataset's original records; AI answers are for translation reference only, not an endorsement of any standard rendering.",
+        "Without a selected term, the AI gives no rendering and only asks you to select one.",
+        "After your first visit, term search works offline; chat needs a connection.",
+        "Saved terms, history and your API key stay in this browser and are never uploaded.",
+      ],
+      helpMarkSamples: { dif: "abc", case: "Abc", missing: "— Not recorded", draft: "internal draft", acu: "Code key", note: "Note" },
       helpOk: "Got it",
       ariaHelp: "Help",
       ctxCurrent: "Current term",
@@ -503,11 +588,11 @@
       askAbout: "Ask about this term",
       searchTitle: "Term Search",
       searchPlaceholder: "Search by Chinese, pinyin, or English, e.g. 经络 / jing luo / liver fire",
-      hint: "Search by Simplified/Traditional Chinese, pinyin (tones optional), or English. The three English name sources are listed separately and can be added to the chat.\nClick Save to add a term to My list, which can be exported as a spreadsheet; click Copy link to share a term — the link opens straight to it.\nAcupoint renderings are often written as international codes (e.g. BL 57); the Code key under the card explains them. It is an interface note, not a source record.\nUse Batch lookup to paste a whole Chinese passage and list every term in it with the three renderings; save them all or export them.\nWords that differ between the sources are highlighted (a dotted underline means capitalisation only); you can turn this off in Settings.",
       allCategories: "All categories",
       noInput: "Type a keyword to search, or filter by category.",
       noResult: "No matching record in this dataset.",
-      resultCount: function (n, total) { return n + " match(es) (of " + total + " records)" + (n > 200 ? " — showing first 200" : ""); },
+      resultCount: function (n, total, paged) { return n + " match(es) (of " + total + " records)" + (n > 200 && !paged ? " — showing first 200" : ""); },
+      showMore: function (k, left) { return "Show " + k + " more (" + left + " left)"; },
       who: "WHO",
       pmph: "PMPH",
       wfcms: "WFCMS",
@@ -1375,19 +1460,30 @@
       return;
     }
     if (!list || list.length === 0) {
-      countEl.textContent = favs ? (favs.length ? t("favCount")(0, favs.length) : "") : t("resultCount")(0, TERMS.length);
+      countEl.textContent = favs ? (favs.length ? t("favCount")(0, favs.length) : "") : t("resultCount")(0, TERMS.length, pagingOn());
       emptyState.textContent = favs ? (favs.length ? t("favNoMatch") : t("favEmpty")) : t("noResult");
       emptyState.classList.remove("hidden");
       return;
     }
-    countEl.textContent = favs ? t("favCount")(list.length, favs.length) : t("resultCount")(list.length, TERMS.length);
+    countEl.textContent = favs ? t("favCount")(list.length, favs.length) : t("resultCount")(list.length, TERMS.length, pagingOn());
     emptyState.classList.add("hidden");
     $("dif-legend").classList.toggle("hidden", !state.diffHl);
 
     var favOn = favs ? inFav : favSet();
-    results.innerHTML = list.slice(0, MAX_SHOW).map(function (r) {
+    var limit = showLimit(["q", state.query, state.category, state.favView, state.statFilter].join("|"), list.length);
+    results.innerHTML = list.slice(0, limit).map(function (r) {
       return termCardHtml(r, { fav: !!favOn[r.id], exact: isExact(r, state.query) });
-    }).join("");
+    }).join("") + moreButtonHtml(list.length, limit);
+  }
+  // 结果条数上限：普通模式最多 200 条；专注阅读分批模式先 10 条，点「再显示」每次加 10 条（换了检索条件就从 10 条重新开始）
+  function showLimit(key, total) {
+    if (!pagingOn()) return MAX_SHOW;
+    if (paging.key !== key) { paging.key = key; paging.n = PAGE_STEP; }
+    return Math.min(paging.n, total);
+  }
+  function moreButtonHtml(total, shown) {
+    if (!pagingOn() || shown >= total) return "";
+    return '<button type="button" class="ghost-btn more-btn" data-more="1">' + esc(t("showMore")(Math.min(PAGE_STEP, total - shown), total - shown)) + "</button>";
   }
 
   /* 词条卡（检索、我的词表、批量查词共用）。所有文本先 esc，数据来自本地数据集 */
@@ -1520,9 +1616,10 @@
     emptyState.classList.add("hidden");
     $("dif-legend").classList.toggle("hidden", !state.diffHl);
     var favOn = favSet();
-    results.innerHTML = res.list.slice(0, MAX_SHOW).map(function (r) {
+    var limit = showLimit(["b", batch.text, batch.single].join("|"), res.list.length);
+    results.innerHTML = res.list.slice(0, limit).map(function (r) {
       return termCardHtml(r, { fav: !!favOn[r.id], times: res.times[r.id] });
-    }).join("");
+    }).join("") + moreButtonHtml(res.list.length, limit);
   }
   function setBatchMode(on) {
     batch.on = !!on;
@@ -1575,6 +1672,7 @@
   }
   function startSession(term) {
     if (chat.sending) { chat.requestId += 1; setSending(false); }
+    chat.openSecs = {};
     chat.messages = [];
     chat.sessionId = null;
     chat.term = term || null;
@@ -2035,6 +2133,45 @@
     });
   }
 
+  /* 专注阅读：把回答按【】小节分块；默认只展开【结论】（没有结论时展开第一节），其余点开再看。
+   * 使用者展开过的小节记在 chat.openSecs 里，重新渲染时保持展开。 */
+  function appendSections(parent, text, index) {
+    var src = String(text).replace(/\*\*(【[^】\n]{1,24}】)\*\*/g, "$1");
+    var parts = src.split(/(【[^】\n]{1,24}】)/g);
+    if (parts.length < 5) return false;   // 少于两个小节：不分块
+    var pre = parts[0].trim();
+    if (pre) { var p = document.createElement("div"); p.className = "msg-pre"; appendRichText(p, pre); parent.appendChild(p); }
+    var heads = [];
+    for (var i = 1; i < parts.length; i += 2) heads.push(parts[i]);
+    var main = heads.indexOf("【结论】") !== -1 ? "【结论】" : (heads.indexOf("【回答】") !== -1 ? "【回答】" : heads[0]);
+    var opened = (chat.openSecs && chat.openSecs[index]) || {};
+    for (var j = 1; j < parts.length; j += 2) {
+      var d = document.createElement("details");
+      d.className = "msg-sec";
+      d.setAttribute("data-sec", parts[j]);
+      d.setAttribute("data-msg", String(index));
+      if (parts[j] === main || opened[parts[j]]) d.open = true;
+      var sum = document.createElement("summary");
+      var h = document.createElement("span");
+      h.className = "msg-h";
+      h.textContent = parts[j];
+      sum.appendChild(h);
+      d.appendChild(sum);
+      var b = document.createElement("div");
+      b.className = "msg-sec-body";
+      appendRichText(b, (parts[j + 1] || "").replace(/^\s+|\s+$/g, ""));
+      d.appendChild(b);
+      d.addEventListener("toggle", function (ev) {
+        var el = ev.currentTarget, mi = el.getAttribute("data-msg");
+        chat.openSecs = chat.openSecs || {};
+        chat.openSecs[mi] = chat.openSecs[mi] || {};
+        chat.openSecs[mi][el.getAttribute("data-sec")] = el.open;
+      });
+      parent.appendChild(d);
+    }
+    return true;
+  }
+
   function plainReply(text) { return stripMarkdown(text).replace(/\*\*(.+?)\*\*/g, "$1"); }
 
   function messageNode(m, index) {
@@ -2071,7 +2208,16 @@
       div.appendChild(head);
       var abody = document.createElement("div");
       abody.className = "msg-body";
-      appendRichText(abody, m.content);
+      var chunked = chunkOn() && appendSections(abody, m.content, index);
+      if (!chunked) appendRichText(abody, m.content);
+      else if (abody.querySelectorAll("details.msg-sec:not([open])").length) {
+        var all = document.createElement("button");
+        all.type = "button";
+        all.className = "copy-btn msg-expand";
+        all.setAttribute("data-expand-msg", String(index));
+        all.textContent = t("expandAll");
+        head.insertBefore(all, copy);
+      }
       div.appendChild(abody);
       return div;
     }
@@ -2247,6 +2393,7 @@
 
   function clearChat(noFocus) {
     chat.requestId += 1;
+    chat.openSecs = {};
     chat.messages = [];
     chat.term = null;
     chat.sessionId = null;
@@ -2505,6 +2652,7 @@
     renderSolarTerm();
     if (!$("history-panel").classList.contains("hidden")) renderHistory();
     if (!$("intro-modal").classList.contains("hidden")) renderIntro();
+    if (!$("help-modal").classList.contains("hidden")) renderHelp();
     if (!$("stats-modal").classList.contains("hidden")) renderStats();
     renderResults();
     renderContextBar();
@@ -2519,6 +2667,28 @@
   if (narrowMq) {
     if (narrowMq.addEventListener) narrowMq.addEventListener("change", syncInputPlaceholder);
     else if (narrowMq.addListener) narrowMq.addListener(syncInputPlaceholder);
+  }
+
+  function applyFocus() {
+    var root = document.documentElement;
+    root.classList.toggle("focus-mode", state.focus);
+    root.classList.toggle("focus-big", state.focus && state.focusOpts.big);
+    $("btn-focus").setAttribute("aria-pressed", state.focus ? "true" : "false");
+    $("btn-focus").classList.toggle("on", state.focus);
+    $("set-focus").checked = state.focus;
+    ["big", "page", "chunk"].forEach(function (k) {
+      var el = $("set-focus-" + k);
+      el.checked = state.focusOpts[k];
+      el.disabled = !state.focus;
+    });
+    renderResults();
+    renderMessages();
+  }
+  function setFocus(on, toast) {
+    state.focus = !!on;
+    localStorage.setItem("qh_focus", state.focus ? "1" : "0");
+    applyFocus();
+    if (toast) showToast(t(state.focus ? "focusOnToast" : "focusOffToast"));
   }
 
   function applyTheme() {
@@ -2605,7 +2775,61 @@
   function closeSettings() { $("settings-modal").classList.add("hidden"); }
 
   /* ---------- 帮助弹窗：首次访问自动弹出一次，之后只在点「?」时显示 ---------- */
-  function openHelp() { $("help-modal").classList.remove("hidden"); }
+  var HELP_ICONS = {
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    ipa: '<path d="M4 18 8.5 6h1L14 18M5.6 14h6.8"/><path d="M16 10c1.3-1 4-1 4 1.2V18M20 14c-2.5-.4-4.2.3-4.2 2s2.3 2.2 4.2.6"/>',
+    backup: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/>',
+    focus: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8"/>',
+  };
+  function iconNode(k) {
+    var span = document.createElement("span");
+    span.className = "help-ico";
+    span.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (INTRO_ICONS[k] || HELP_ICONS[k] || "") + "</svg>";   // 固定图形
+    return span;
+  }
+  function renderHelp() {
+    var list = $("help-features");
+    list.innerHTML = "";
+    t("helpItems").forEach(function (it) {
+      var li = document.createElement("li");
+      li.appendChild(iconNode(it[0]));
+      var tx = document.createElement("span");
+      var b = document.createElement("b");
+      b.textContent = it[1];
+      var sm = document.createElement("small");
+      sm.textContent = it[2];
+      tx.appendChild(b);
+      tx.appendChild(sm);
+      li.appendChild(tx);
+      list.appendChild(li);
+    });
+    var marks = $("help-marks");
+    marks.innerHTML = "";
+    var smp = t("helpMarkSamples");
+    t("helpMarkItems").forEach(function (it) {
+      var li = document.createElement("li");
+      var sample = document.createElement("span");
+      sample.className = "help-sample";
+      var el;
+      if (it[0] === "dif" || it[0] === "case") { el = document.createElement("mark"); el.className = "dif dif-" + (it[0] === "dif" ? "diff" : "case"); }
+      else { el = document.createElement("span"); el.className = { missing: "src-missing", draft: "draft-tag", acu: "acu-tag", note: "msg-avatar-name" }[it[0]]; }
+      el.textContent = smp[it[0]];
+      sample.appendChild(el);
+      li.appendChild(sample);
+      var tx = document.createElement("span");
+      tx.textContent = it[1];
+      li.appendChild(tx);
+      marks.appendChild(li);
+    });
+    var notes = $("help-notes");
+    notes.innerHTML = "";
+    t("helpNoteItems").forEach(function (n) {
+      var li = document.createElement("li");
+      li.textContent = n;
+      notes.appendChild(li);
+    });
+  }
+  function openHelp() { renderHelp(); $("help-modal").classList.remove("hidden"); }
   function closeHelp() {
     if ($("help-modal").classList.contains("hidden")) return;
     $("help-modal").classList.add("hidden");
@@ -2636,6 +2860,7 @@
 
     // 结果卡片：复制译名，或点卡片 / 按钮加入对话
     $("results").addEventListener("click", function (e) {
+      if (e.target.closest("[data-more]")) { paging.n += PAGE_STEP; renderResults(); return; }
       var ip = e.target.closest("[data-ipa]");
       if (ip) { toggleIpa(ip); return; }
       var cp = e.target.closest("[data-copy]");
@@ -2732,6 +2957,13 @@
       if (e.target.closest('[data-action="toggle-term"]')) { chat.ctxCollapsed = !chat.ctxCollapsed; renderContextBar(); }
     });
     $("chat-messages").addEventListener("click", function (e) {
+      var ex = e.target.closest("[data-expand-msg]");
+      if (ex) {
+        var msg = ex.closest(".msg");
+        Array.prototype.forEach.call(msg.querySelectorAll("details.msg-sec"), function (d) { d.open = true; });
+        ex.parentNode.removeChild(ex);
+        return;
+      }
       var cm = e.target.closest("[data-copy-msg]");
       if (cm) {
         var m = chat.messages[Number(cm.getAttribute("data-copy-msg"))];
@@ -2785,6 +3017,15 @@
     });
     $("btn-settings").addEventListener("click", function () { openSettings(); });
     $("set-provider").addEventListener("change", onProviderChange);
+    $("btn-focus").addEventListener("click", function () { setFocus(!state.focus, true); });
+    $("set-focus").addEventListener("change", function () { setFocus($("set-focus").checked, false); });
+    ["big", "page", "chunk"].forEach(function (k) {
+      $("set-focus-" + k).addEventListener("change", function () {
+        state.focusOpts[k] = $("set-focus-" + k).checked;
+        localStorage.setItem("qh_focus_opts", JSON.stringify(state.focusOpts));
+        applyFocus();
+      });
+    });
     $("set-diff").addEventListener("change", function () {
       state.diffHl = $("set-diff").checked;
       localStorage.setItem("qh_diff_hl", state.diffHl ? "1" : "0");
@@ -2837,6 +3078,7 @@
   bind();
   applyI18n();
   applyTheme();
+  applyFocus();
   setView("search");
   updateFavButton();
   linkReady = true;

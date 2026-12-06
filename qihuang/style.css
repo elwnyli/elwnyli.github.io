@@ -334,7 +334,25 @@ mark.dif-case { text-decoration: underline dotted var(--dif-line); text-decorati
 .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: flex-start; justify-content: center; padding: 8vh 16px 16px; z-index: 100; }
 .modal { background: var(--paper); border-radius: 14px; width: 100%; max-width: 480px; padding: 18px 20px; box-shadow: 0 0 0 1px var(--line), 0 8px 30px rgba(0,0,0,0.25); max-height: 80vh; overflow-y: auto; }
 .modal-head { display: flex; justify-content: space-between; align-items: center; }
-.help-text { font-size: 0.88rem; line-height: 1.7; color: var(--ink); margin: 4px 0 8px; white-space: pre-line; }
+.help-text { font-size: 0.8rem; line-height: 1.65; color: var(--dim); margin: 6px 0; white-space: pre-line; }
+/* 使用帮助：分组的短条目 */
+.help-modal { max-width: 620px; }
+.help-lead { font-size: 0.88rem; margin: 8px 0 0; color: var(--ink); }
+.help-list, .help-marks, .help-notes { list-style: none; margin: 0; padding: 0; }
+.help-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+.help-list li { display: flex; gap: 10px; align-items: flex-start; }
+.help-list li > span:last-child { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.help-list b { font-size: 0.9rem; font-family: var(--serif-zh); }
+.help-list small { font-size: 0.78rem; color: var(--dim); line-height: 1.5; }
+.help-ico svg { width: 20px; height: 20px; margin-top: 1px; fill: none; stroke: var(--zhu); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.help-marks li { display: grid; grid-template-columns: 104px 1fr; gap: 10px; align-items: baseline; font-size: 0.82rem; padding: 3px 0; }
+.help-sample { font-size: 0.78rem; }
+.help-sample mark { font-family: var(--serif-en); font-size: 0.86rem; }
+.help-sample .draft-tag { font-size: 0.7rem; color: var(--dim); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }
+.help-notes li { position: relative; padding-left: 14px; font-size: 0.82rem; line-height: 1.6; margin: 4px 0; }
+.help-notes li::before { content: ""; position: absolute; left: 2px; top: 0.62em; width: 5px; height: 5px; border-radius: 50%; background: var(--zhu); }
+.help-more { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 8px; }
+.help-more summary { cursor: pointer; font-size: 0.84rem; color: var(--dim); }
 .modal-head h2 { margin: 0; font-size: 1.1rem; font-family: var(--serif-zh); }
 .section-title { font-size: 0.88rem; color: var(--dim); border-bottom: 1px solid var(--line); padding-bottom: 4px; margin: 18px 0 10px; }
 .setting-row { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
@@ -400,6 +418,42 @@ mark.dif-case { text-decoration: underline dotted var(--dif-line); text-decorati
 .stat-tip b { font-size: 0.86rem; }
 .stat-bar { background: var(--zhu-soft); border-style: solid; border-color: var(--zhu); color: var(--zhu); }
 
+/* ---------- 专注阅读（ADHD 友好）：只改显示 ---------- */
+#btn-focus.on { color: var(--zhu); background: var(--zhu-soft); }
+.focus-opts { display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; }
+.focus-opts label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.focus-opts label.sub { padding-left: 22px; color: var(--dim); font-size: 0.84rem; }
+.more-btn { display: block; width: 100%; padding: 10px; margin-top: 2px; color: var(--zhu); font-size: 0.88rem; }
+/* 减少干扰：隐藏节气、页脚出处、示例词、常用问法 */
+html.focus-mode .solar-term, html.focus-mode .footer, html.focus-mode .example-row, html.focus-mode .quick-row { display: none !important; }
+/* 卡片上的小按钮：有鼠标的设备上平时淡出，移到卡片上或键盘聚焦时出现；触屏设备照常显示 */
+@media (hover: hover) {
+  html.focus-mode .term-card .row-acts, html.focus-mode .term-card .card-foot .btn-mini,
+  html.focus-mode .chat-context .row-acts { opacity: 0; transition: opacity .15s; }
+  html.focus-mode .term-card:hover .row-acts, html.focus-mode .term-card:focus-within .row-acts,
+  html.focus-mode .term-card:hover .card-foot .btn-mini, html.focus-mode .term-card:focus-within .card-foot .btn-mini,
+  html.focus-mode .term-card .card-foot .btn-mini[aria-pressed="true"],
+  html.focus-mode .chat-context:hover .row-acts, html.focus-mode .chat-context:focus-within .row-acts { opacity: 1; }
+}
+html.focus-mode .results { gap: 16px; }
+/* 字号与行距放大：中文行距约 1.9，英文译名约 1.6，段距加大，限制回答行宽 */
+html.focus-big { font-size: 112.5%; }
+html.focus-big body { line-height: 1.9; }
+html.focus-big .src-en { line-height: 1.6; }
+html.focus-big .src-list { gap: 8px; }
+html.focus-big .term-card { padding: 14px 18px 12px; }
+html.focus-big .msg { line-height: 1.9; }
+html.focus-big .msg-assistant { line-height: 2; max-width: min(96%, 38em); }
+html.focus-big .msg-user { max-width: min(90%, 32em); }
+/* AI 回答分块 */
+.msg-pre { margin-bottom: 6px; }
+details.msg-sec { margin: 8px 0; padding: 6px 12px; background: var(--bg); border-radius: 8px; }
+details.msg-sec > summary { cursor: pointer; list-style-position: outside; }
+details.msg-sec > summary .msg-h { font-size: 0.95em; }
+details.msg-sec[open] > summary { margin-bottom: 4px; }
+.msg-sec-body { white-space: pre-wrap; }
+.msg-expand { color: var(--zhu); }
+
 /* ---------- 窄屏：底部切换“检索 / 对话”，一次只显示一个 ---------- */
 @media (max-width: 860px) {
   .layout { grid-template-columns: 1fr; padding: 10px 12px; }
@@ -415,6 +469,7 @@ mark.dif-case { text-decoration: underline dotted var(--dif-line); text-decorati
   .topbar-inner { padding: 8px 12px; gap: 8px; }
   .brand-sub { display: none; }
   .home-btn span { display: none; }
+  .help-list { grid-template-columns: 1fr; }
   .panel-head { flex-wrap: wrap; }
   .stat-table .st-bar, .stat-table .st-col-none { display: none; }
   .stat-table td, .stat-table th { padding: 4px 4px; }

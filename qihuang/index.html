@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>岐黄 · 中医术语查证与对话</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g fill='%23fffdf8' stroke='%232a231c' stroke-width='1.8' stroke-linejoin='round'><path d='M16 14Q11 12 3 13V28Q11 27 16 29Z'/><path d='M16 14Q21 12 29 13V28Q21 27 16 29Z'/></g><g stroke='%232a231c' stroke-width='1.5' stroke-linecap='round' opacity='.6'><line x1='8' y1='16' x2='8' y2='25'/><line x1='12' y1='16' x2='12' y2='26'/><line x1='19.5' y1='18' x2='26' y2='17'/><line x1='19.5' y1='22.5' x2='26' y2='21.5'/></g><path d='M16 14C16 10 17 7 19 5' fill='none' stroke='%239e2b20' stroke-width='1.8' stroke-linecap='round'/><path d='M16.2 11C12 11 10 8.5 9.6 5.2C13 5.6 16 7.6 16.2 11z' fill='%239e2b20'/><path d='M17.4 7.6C19 4 22 2.8 25.2 3.6C23.8 6.6 20.8 8.2 17.4 7.6z' fill='%239e2b20'/></svg>">
-<link rel="stylesheet" href="style.css?v=offline-20261206">
+<link rel="stylesheet" href="style.css?v=focus-20261206">
 </head>
 <body>
 <header class="topbar">
@@ -31,6 +31,9 @@
       <button id="btn-home" class="icon-btn home-btn" type="button" data-i18n-aria="ariaHome" aria-label="回到首页">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/><path d="M10 19v-5h4v5"/></svg>
         <span data-i18n="home">首页</span>
+      </button>
+      <button id="btn-focus" class="icon-btn" type="button" aria-pressed="false" data-i18n-aria="focus" data-i18n-title="focus" title="专注阅读">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8"/></svg>
       </button>
       <button id="btn-lang" class="icon-btn lang-btn" type="button" data-i18n-aria="ariaLang">EN</button>
       <button id="btn-theme" class="icon-btn" type="button" data-i18n-aria="ariaTheme">
@@ -268,15 +271,19 @@
       <h2 id="help-title" data-i18n="helpTitle">使用帮助</h2>
       <button id="btn-help-close" class="ghost-btn" type="button" aria-label="关闭帮助" data-i18n-aria="ariaClose">✕</button>
     </div>
-    <h3 class="section-title" data-i18n="helpSearch">检索</h3>
-    <p class="help-text" id="search-hint" data-i18n="hint">支持简体、繁体中文、拼音（可省略声调）与英文检索；三个英文译名来源分列显示，并可从结果卡片加入对话。</p>
-    <p class="help-text" data-i18n="ipaNote"></p>
-    <p class="help-text" data-i18n="offlineNote"></p>
-    <h3 class="section-title" data-i18n="helpChat">对话</h3>
-    <p class="help-text" id="help-welcome" data-i18n="welcome"></p>
-    <h3 class="section-title" data-i18n="helpSource">来源记录与批注</h3>
-    <p class="help-text" data-i18n="ctxNote"></p>
-    <p class="help-text" data-i18n="chatDisclaimer"></p>
+    <p class="help-lead" data-i18n="helpLead">查术语不需要任何设置；对话是可选功能。</p>
+    <h3 class="section-title" data-i18n="helpFeatures">常用功能</h3>
+    <ul id="help-features" class="help-list"></ul>
+    <h3 class="section-title" data-i18n="helpMarks">卡片上的标记</h3>
+    <ul id="help-marks" class="help-marks"></ul>
+    <h3 class="section-title" data-i18n="helpNotes">使用须知</h3>
+    <ul id="help-notes" class="help-notes"></ul>
+    <details class="help-more">
+      <summary data-i18n="helpSources">数据、音标的来源与许可</summary>
+      <p class="help-text" data-i18n="foot1"></p>
+      <p class="help-text" data-i18n="foot2"></p>
+      <p class="help-text" data-i18n="ipaNote"></p>
+    </details>
     <div class="setting-actions">
       <button id="btn-help-ok" class="primary-btn" type="button" data-i18n="helpOk">知道了</button>
     </div>
@@ -308,6 +315,15 @@
     <div class="setting-row">
       <label for="set-diff" data-i18n="difSetting">标出译名差异</label>
       <span class="setting-check"><input id="set-diff" type="checkbox" checked> <small data-i18n="difSettingNote">开启后，各家译名中与其他来源写法不同的词会标色。</small></span>
+    </div>
+
+    <h3 class="section-title" data-i18n="focusTitle">专注阅读（ADHD 友好）</h3>
+    <p class="setting-note" data-i18n="focusNote">隐藏节气、页脚出处、示例词与常用问法。</p>
+    <div class="focus-opts">
+      <label><input id="set-focus" type="checkbox"> <span data-i18n="focusSetting">开启专注阅读</span></label>
+      <label class="sub"><input id="set-focus-big" type="checkbox"> <span data-i18n="focusBig">字号与行距放大</span></label>
+      <label class="sub"><input id="set-focus-page" type="checkbox"> <span data-i18n="focusPage">检索结果每次显示 10 条</span></label>
+      <label class="sub"><input id="set-focus-chunk" type="checkbox"> <span data-i18n="focusChunk">AI 回答按小节分块，默认只展开结论</span></label>
     </div>
 
     <h3 class="section-title" data-i18n="aiSettings">对话模型（可选）</h3>
@@ -350,6 +366,6 @@
 
 <script src="data.js"></script>
 <script src="ipa.js"></script>
-<script src="app.js?v=offline-20261206"></script>
+<script src="app.js?v=focus-20261206"></script>
 </body>
 </html>
