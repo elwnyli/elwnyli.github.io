@@ -27,20 +27,35 @@
     favView: false,   // 检索区是否只看「我的词表」
     statFilter: "",   // 统计页点进来的「译名情况」筛选：diff / only / same / none
     diffHl: localStorage.getItem("qh_diff_hl") !== "0",   // 标出三家译名的差异（默认开）
-    focus: localStorage.getItem("qh_focus") === "1",       // 专注阅读模式（默认关）
-    focusOpts: (function () {
-      var d = { big: true, page: true, chunk: true, lines: false, sent: false };
-      try { var o = JSON.parse(localStorage.getItem("qh_focus_opts") || "{}"); Object.keys(d).forEach(function (k) { if (typeof o[k] === "boolean") d[k] = o[k]; }); } catch (e) {}
-      return d;
-    })(),
+    // 专注阅读：六个选项各自独立（默认全关）；记在 qh_reading_v2
+    focusOpts: loadReading(),
   };
+  function loadReading() {
+    var keys = ["noise", "big", "page", "chunk", "lines", "sent"];
+    var d = {};
+    keys.forEach(function (k) { d[k] = false; });
+    try {
+      var v2 = localStorage.getItem("qh_reading_v2");
+      if (v2) { var o = JSON.parse(v2); keys.forEach(function (k) { if (typeof o[k] === "boolean") d[k] = o[k]; }); return d; }
+      // 从旧版迁移：旧版「开启专注阅读」开着时，原样沿用各分项；关着时，只保留使用者自己勾过的双色行、逐句聚焦（这两项旧版默认不勾）
+      var old = JSON.parse(localStorage.getItem("qh_focus_opts") || "{}");
+      var wasOn = localStorage.getItem("qh_focus") === "1";
+      if (wasOn) {
+        d.noise = true;
+        d.big = old.big !== false; d.page = old.page !== false; d.chunk = old.chunk !== false;
+      }
+      d.lines = old.lines === true; d.sent = old.sent === true;
+    } catch (e) {}
+    return d;
+  }
   // 专注阅读：结果分批显示（每次 10 条）
   var paging = { key: "", n: 10 };
   var PAGE_STEP = 10;
-  function pagingOn() { return state.focus && state.focusOpts.page; }
-  function chunkOn() { return state.focus && state.focusOpts.chunk; }
-  function sentOn() { return state.focus && state.focusOpts.sent; }
-  var FOCUS_KEYS = ["big", "page", "chunk", "lines", "sent"];
+  function pagingOn() { return state.focusOpts.page; }
+  function chunkOn() { return state.focusOpts.chunk; }
+  function sentOn() { return state.focusOpts.sent; }
+  var FOCUS_KEYS = ["noise", "big", "page", "chunk", "lines", "sent"];
+  function anyReading() { return FOCUS_KEYS.some(function (k) { return state.focusOpts[k]; }); }
   var chat = {
     messages: [],   // {role:'user'|'assistant'|'notice'|'error'|'context', content, term?}
     term: null,     // 当前选择的词条（来源记录）
@@ -111,16 +126,16 @@
       skipToSearch: "跳到检索框",
       focus: "专注阅读",
       focusTitle: "专注阅读（ADHD 友好）",
-      focusNote: "隐藏节气、页脚出处、示例词与常用问法；卡片上的音标、复制等小按钮在鼠标移上去时才显示。下面各项可分别开关。",
-      focusSetting: "开启专注阅读",
+      focusNote: "以下各项可单独开关，想开哪项就开哪项。右上角的靶心按钮可一键暂停全部，再点一次恢复。",
+      focusNoise: "减少干扰：隐藏节气、页脚出处、示例词与常用问法；卡片上的小按钮鼠标移上去才显示",
       focusBig: "字号与行距放大",
       focusPage: "检索结果每次显示 10 条",
       focusChunk: "AI 回答按小节分块，默认只展开结论",
       focusLines: "双色交替行：AI 回答与英文释义一行深一行浅",
       focusSent: "逐句聚焦：点 AI 回答里的句子只亮这一句（↑↓ 换句，Esc 取消）",
       sentHint: "点一句只亮这一句；↑↓ 换句，Esc 取消",
-      focusOnToast: "已开启专注阅读，可在设置里调整",
-      focusOffToast: "已关闭专注阅读",
+      focusOnToast: "已恢复专注阅读，可在设置里逐项调整",
+      focusOffToast: "已暂停专注阅读，再点一次靶心可恢复",
       expandAll: "展开全部",
       offlineChat: "当前没有联网，无法生成回答。查术语、批量查词、统计等功能离线也能用；联网后点「重试」。",
       offlineReady: "已存到本浏览器：以后打开更快，没网也能查词",
@@ -222,7 +237,7 @@
         ["stats", "译名统计", "三家异同一览，点数字列出对应词条"],
         ["history", "查询历史", "换词条时自动存档，按日期、类别、词条查找"],
         ["backup", "备份", "在 ⚙ 设置里导出、导入，换设备时用"],
-        ["focus", "专注阅读", "靶心按钮开启；设置里可加双色交替行、逐句聚焦"],
+        ["focus", "专注阅读", "设置里六项可单独开；靶心按钮一键暂停或恢复"],
       ],
       helpMarkItems: [
         ["dif", "与其他来源写法不同（可在设置里关闭标色）"],
@@ -463,16 +478,16 @@
       skipToSearch: "Skip to search",
       focus: "Focus reading",
       focusTitle: "Focus reading (ADHD-friendly)",
-      focusNote: "Hides the solar term, footer, example chips and quick questions; small buttons such as IPA and Copy appear when you hover over a card. The options below can be switched separately.",
-      focusSetting: "Turn on focus reading",
+      focusNote: "Each option below works on its own; turn on any of them. The target button at the top right pauses them all, and a second click restores them.",
+      focusNoise: "Fewer distractions: hide the solar term, footer, example chips and quick questions; card buttons appear on hover",
       focusBig: "Larger text and line spacing",
       focusPage: "Show 10 search results at a time",
       focusChunk: "Split AI answers into sections; only the conclusion is open",
       focusLines: "Alternating line colours in AI answers and English interpretations",
       focusSent: "Sentence focus: click a sentence in an AI answer to highlight it (↑↓ to move, Esc to clear)",
       sentHint: "Click a sentence to highlight it; ↑↓ to move, Esc to clear",
-      focusOnToast: "Focus reading on; adjust it in Settings",
-      focusOffToast: "Focus reading off",
+      focusOnToast: "Focus reading restored; adjust each option in Settings",
+      focusOffToast: "Focus reading paused; click the target again to restore",
       expandAll: "Expand all",
       offlineChat: "You are offline, so no answer can be generated. Search, batch lookup and statistics still work offline; click Retry once you are back online.",
       offlineReady: "Saved in this browser: faster next time, and term search works offline",
@@ -574,7 +589,7 @@
         ["stats", "Statistics", "How the sources agree; click a number to list the terms"],
         ["history", "Query history", "Saved automatically when you switch terms; browse by date, category or term"],
         ["backup", "Backup", "Export or import in ⚙ Settings when you change devices"],
-        ["focus", "Focus reading", "The target button; add alternating lines or sentence focus in Settings"],
+        ["focus", "Focus reading", "Six options in Settings, each on its own; the target button pauses or restores them"],
       ],
       helpMarkItems: [
         ["dif", "Differs from the other sources (can be turned off in Settings)"],
@@ -2757,27 +2772,34 @@
 
   function applyFocus() {
     var root = document.documentElement;
-    root.classList.toggle("focus-mode", state.focus);
-    root.classList.toggle("focus-big", state.focus && state.focusOpts.big);
-    root.classList.toggle("focus-lines", state.focus && state.focusOpts.lines);
-    $("btn-focus").setAttribute("aria-pressed", state.focus ? "true" : "false");
-    $("btn-focus").classList.toggle("on", state.focus);
-    $("set-focus").checked = state.focus;
-    FOCUS_KEYS.forEach(function (k) {
-      var el = $("set-focus-" + k);
-      el.checked = state.focusOpts[k];
-      el.disabled = !state.focus;
-    });
+    root.classList.toggle("focus-mode", state.focusOpts.noise);
+    root.classList.toggle("focus-big", state.focusOpts.big);
+    root.classList.toggle("focus-lines", state.focusOpts.lines);
+    var on = anyReading();
+    $("btn-focus").setAttribute("aria-pressed", on ? "true" : "false");
+    $("btn-focus").classList.toggle("on", on);
+    FOCUS_KEYS.forEach(function (k) { $("set-focus-" + k).checked = state.focusOpts[k]; });
     if (!sentOn()) chat.activeSent = null;
     renderResults();
     renderMessages();
     renderContextBar();
   }
-  function setFocus(on, toast) {
-    state.focus = !!on;
-    localStorage.setItem("qh_focus", state.focus ? "1" : "0");
-    applyFocus();
-    if (toast) showToast(t(state.focus ? "focusOnToast" : "focusOffToast"));
+  function saveReading() { localStorage.setItem("qh_reading_v2", JSON.stringify(state.focusOpts)); }
+  // 靶心按钮：有任何一项开着 → 全部暂停（记住当前组合）；全关时 → 恢复上次的组合（从没设过则用常用组合）
+  function toggleReading() {
+    if (anyReading()) {
+      localStorage.setItem("qh_reading_saved", JSON.stringify(state.focusOpts));
+      FOCUS_KEYS.forEach(function (k) { state.focusOpts[k] = false; });
+      saveReading(); applyFocus();
+      showToast(t("focusOffToast"));
+      return;
+    }
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem("qh_reading_saved") || "null"); } catch (e) {}
+    var useSaved = saved && FOCUS_KEYS.some(function (k) { return saved[k] === true; });
+    FOCUS_KEYS.forEach(function (k) { state.focusOpts[k] = useSaved ? saved[k] === true : (k === "noise" || k === "big" || k === "page" || k === "chunk"); });
+    saveReading(); applyFocus();
+    showToast(t("focusOnToast"));
   }
 
   function applyTheme() {
@@ -3180,12 +3202,11 @@
     });
     $("btn-settings").addEventListener("click", function () { openSettings(); });
     $("set-provider").addEventListener("change", onProviderChange);
-    $("btn-focus").addEventListener("click", function () { setFocus(!state.focus, true); });
-    $("set-focus").addEventListener("change", function () { setFocus($("set-focus").checked, false); });
+    $("btn-focus").addEventListener("click", toggleReading);
     FOCUS_KEYS.forEach(function (k) {
       $("set-focus-" + k).addEventListener("change", function () {
         state.focusOpts[k] = $("set-focus-" + k).checked;
-        localStorage.setItem("qh_focus_opts", JSON.stringify(state.focusOpts));
+        saveReading();
         applyFocus();
       });
     });
