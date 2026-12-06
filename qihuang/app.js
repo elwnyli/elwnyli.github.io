@@ -2790,10 +2790,16 @@
    * 关闭：解除 inert；若焦点还在弹窗里或已丢失，就送回打开它的按钮。 */
   var MODAL_IDS = ["intro-modal", "help-modal", "settings-modal", "stats-modal"];
   var modalReturn = {};
+  // Safari 点按钮时不会把焦点放到按钮上：记下最近点过的按钮，弹窗关闭后焦点送回它
+  var lastClicked = null;
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("button, a[href]"); if (b) lastClicked = b; }, true);
   function openModalEl(id, focusEl) {
     var ov = $(id);
     var wasHidden = ov.classList.contains("hidden");
-    if (wasHidden) modalReturn[id] = document.activeElement;
+    if (wasHidden) {
+      var ae = document.activeElement;
+      modalReturn[id] = ae && ae !== document.body ? ae : (lastClicked && !ov.contains(lastClicked) ? lastClicked : ae);
+    }
     ov.classList.remove("hidden");
     syncInert();
     var target = focusEl || ov.querySelector(".modal");
