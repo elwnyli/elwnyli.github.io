@@ -137,6 +137,8 @@ html[data-theme="dark"] .lamp .lamp-flame { fill: none; stroke: currentColor; }
 .history-empty { color: var(--dim); font-size: 0.86rem; text-align: center; margin: 30px 10px; }
 .history-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.7rem; color: var(--dim); border-top: 1px solid var(--line); padding-top: 8px; }
 .history-foot .ghost-btn { font-size: 0.74rem; padding: 2px 9px; white-space: nowrap; }
+.history-foot-btns, .fav-bar-btns { display: inline-flex; gap: 6px; flex-shrink: 0; }
+.hitem-export { font-size: 0.95rem; padding: 0 6px; }
 
 /* ---------- 检索 ---------- */
 .search-row { display: flex; gap: 8px; }

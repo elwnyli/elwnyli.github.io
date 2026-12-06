@@ -95,6 +95,24 @@
       exported: function (n) { return "已导出 " + n + " 条"; },
       exportHead: ["简体", "繁体", "拼音", "类别", "WHO", "PMPH（内部草案）", "WFCMS", "数据集英文释义", "收藏时间", "词条链接"],
       exportName: "岐黄-我的词表",
+      backupTitle: "备份与换设备",
+      backupNote: "「我的词表」和「查询历史」只存在本浏览器里。可导出成一个备份文件，在另一台设备或浏览器里导入即可恢复；导入会与现有内容合并，不会删除任何内容。备份文件不包含 API Key，也不会上传。",
+      backupExport: "导出备份",
+      backupImport: "导入备份",
+      backupShort: "备份",
+      backupName: "岐黄-备份",
+      backupDone: function (f, h) { return "已导出：词表 " + f + " 条，历史 " + h + " 段。"; },
+      backupImported: function (f, h, u) { return "已导入：词表新增 " + f + " 条，历史新增 " + h + " 段" + (u ? "，更新 " + u + " 段" : "") + "。原有内容未删除。"; },
+      backupBad: "无法导入：这不是岐黄网站导出的备份文件，或文件已损坏。",
+      backupFull: "无法导入：浏览器存储空间不足。",
+      convExport: "导出这段对话（文字）",
+      convDone: "已导出这段对话",
+      convName: "岐黄-对话",
+      convTitle: "岐黄 · 对话记录",
+      convTerm: "词条：",
+      convTime: "时间：",
+      convSources: "【来源记录（本地数据集，非模型生成）】",
+      convLink: "词条链接：",
       batch: "批量查词",
       batchPlaceholder: "粘贴一段中文原文，自动找出其中的中医术语。Ctrl/⌘+Enter 查找",
       batchRun: "查找术语",
@@ -346,6 +364,24 @@
       exported: function (n) { return n + " term(s) exported"; },
       exportHead: ["Simplified", "Traditional", "Pinyin", "Category", "WHO", "PMPH (internal draft)", "WFCMS", "Dataset English interpretation", "Saved at", "Term link"],
       exportName: "qihuang-my-list",
+      backupTitle: "Backup and devices",
+      backupNote: "My list and query history are kept only in this browser. Export them as one backup file and import it on another device or browser to restore them; importing merges with what is already there and deletes nothing. The backup does not include your API key and is never uploaded.",
+      backupExport: "Export backup",
+      backupImport: "Import backup",
+      backupShort: "Backup",
+      backupName: "qihuang-backup",
+      backupDone: function (f, h) { return "Exported: " + f + " saved term(s), " + h + " conversation(s)."; },
+      backupImported: function (f, h, u) { return "Imported: " + f + " new saved term(s), " + h + " new conversation(s)" + (u ? ", " + u + " updated" : "") + ". Nothing was deleted."; },
+      backupBad: "Cannot import: this is not a Qihuang backup file, or it is damaged.",
+      backupFull: "Cannot import: not enough browser storage.",
+      convExport: "Export this conversation (text)",
+      convDone: "Conversation exported",
+      convName: "qihuang-chat",
+      convTitle: "Qihuang · Conversation",
+      convTerm: "Term: ",
+      convTime: "Time: ",
+      convSources: "[Source records (local dataset, not model output)]",
+      convLink: "Term link: ",
       batch: "Batch lookup",
       batchPlaceholder: "Paste a Chinese passage to find the TCM terms in it. Ctrl/⌘+Enter to search",
       batchRun: "Find terms",
@@ -796,13 +832,18 @@
       var d = f ? new Date(f.at) : null;
       rows.push([r.s, r.t, r.p, r.cn + (r.cc ? " / " + r.cc : ""),
         r.who || t("missing"), r.pmph || t("missing"), r.wfcms || t("missing"), r.ei || t("missing"),
-        d ? d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) : "",
+        d ? fmtTime(d.getTime()) : "",
         termLink(r)]);
     });
     var csv = "﻿" + rows.map(function (row) { return row.map(csvCell).join(","); }).join("\r\n") + "\r\n";
-    var now = new Date();
-    var name = (baseName || t("exportName")) + "-" + now.getFullYear() + pad2(now.getMonth() + 1) + pad2(now.getDate()) + ".csv";
-    var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    downloadFile(csv, (baseName || t("exportName")) + "-" + dateStamp() + ".csv", "text/csv;charset=utf-8");
+    showToast(t("exported")(list.length));
+    return csv;
+  }
+  function dateStamp() { var d = new Date(); return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()); }
+  function fmtTime(ms) { var d = new Date(ms); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+  function downloadFile(text, name, type) {
+    var blob = new Blob([text], { type: type });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = name;
@@ -810,8 +851,115 @@
     a.click();
     document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-    showToast(t("exported")(list.length));
-    return csv;
+  }
+
+  /* ---------- 备份与换设备：我的词表 + 查询历史 导出为一个 JSON 文件；导入时合并，不删除现有内容；不含 API Key ---------- */
+  var BACKUP_MAX_BYTES = 20 * 1024 * 1024;
+  function exportBackup() {
+    var data = {
+      app: "qihuang", type: "backup", version: 1, exportedAt: new Date().toISOString(),
+      note: "岐黄网站备份：我的词表与查询历史。不含 API Key。",
+      favorites: loadFavs(),
+      history: loadHistory(),
+    };
+    downloadFile(JSON.stringify(data, null, 1), t("backupName") + "-" + dateStamp() + ".json", "application/json");
+    $("backup-msg").textContent = t("backupDone")(data.favorites.length, data.history.length);
+    return data;
+  }
+  function isStr(v) { return typeof v === "string"; }
+  function cleanHistoryEntry(e) {
+    if (!e || !isStr(e.id) || !e.id || !Array.isArray(e.msgs)) return null;
+    var msgs = e.msgs.filter(function (m) { return m && (m.r === "user" || m.r === "assistant") && isStr(m.c); })
+      .map(function (m) { return { r: m.r, c: m.c }; });
+    if (!msgs.length) return null;
+    var num = function (v) { return typeof v === "number" && isFinite(v) ? v : 0; };
+    return {
+      id: e.id, created: num(e.created) || num(e.updated), updated: num(e.updated) || num(e.created),
+      termId: isStr(e.termId) && TERM_BY_ID[e.termId] ? e.termId : "",
+      s: isStr(e.s) ? e.s : "", tr: isStr(e.tr) ? e.tr : "", p: isStr(e.p) ? e.p : "", cn: isStr(e.cn) ? e.cn : "",
+      msgs: msgs,
+    };
+  }
+  function importBackupText(text) {
+    var data;
+    try { data = JSON.parse(text); } catch (e) { return { error: t("backupBad") }; }
+    if (!data || data.app !== "qihuang" || data.type !== "backup") return { error: t("backupBad") };
+    // 我的词表：并集，只收数据集中存在的编号；同一编号保留较早的收藏时间
+    var favs = loadFavs(), byId = {};
+    favs.forEach(function (f) { byId[f.id] = f; });
+    var favAdded = 0;
+    (Array.isArray(data.favorites) ? data.favorites : []).forEach(function (f) {
+      if (!f || !isStr(f.id) || !TERM_BY_ID[f.id] || byId[f.id]) return;
+      byId[f.id] = { id: f.id, at: typeof f.at === "number" && isFinite(f.at) ? f.at : Date.now() };
+      favs.push(byId[f.id]);
+      favAdded += 1;
+    });
+    favs.sort(function (a, b) { return b.at - a.at; });
+    // 查询历史：按编号合并；同一段对话保留更新时间较晚的一份
+    var hist = loadHistory(), hById = {};
+    hist.forEach(function (e) { hById[e.id] = e; });
+    var hAdded = 0, hUpdated = 0;
+    (Array.isArray(data.history) ? data.history : []).forEach(function (raw) {
+      var e = cleanHistoryEntry(raw);
+      if (!e) return;
+      var old = hById[e.id];
+      if (!old) { hist.push(e); hById[e.id] = e; hAdded += 1; }
+      else if (e.updated > old.updated) { hist[hist.indexOf(old)] = e; hById[e.id] = e; hUpdated += 1; }
+    });
+    try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch (err) { return { error: t("backupFull") }; }
+    storeHistory(hist);
+    updateFavButton();
+    renderResults();
+    renderContextBar();
+    if (!$("history-panel").classList.contains("hidden")) renderHistory();
+    return { favAdded: favAdded, hAdded: hAdded, hUpdated: hUpdated };
+  }
+  function importBackupFile(file) {
+    var msg = $("backup-msg");
+    if (!file) return;
+    if (file.size > BACKUP_MAX_BYTES) { msg.textContent = t("backupBad"); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var res = importBackupText(String(reader.result || ""));
+      msg.textContent = res.error ? res.error : t("backupImported")(res.favAdded, res.hAdded, res.hUpdated);
+    };
+    reader.onerror = function () { msg.textContent = t("backupBad"); };
+    reader.readAsText(file);
+  }
+
+  /* 单段对话导出成文字：来源记录与模型生成内容分开标注 */
+  function conversationText(e) {
+    var L = [t("convTitle"), ""];
+    var r = e.termId ? TERM_BY_ID[e.termId] : null;
+    L.push(t("convTerm") + (e.s ? e.s + (e.tr && e.tr !== e.s ? " " + e.tr : "") + (e.p ? "（" + e.p + (e.cn ? " · " + e.cn : "") + "）" : "") : t("noTermGroup")));
+    L.push(t("convTime") + fmtTime(e.created) + (e.updated !== e.created ? " — " + fmtTime(e.updated) : ""));
+    if (r) {
+      L.push("", t("convSources"));
+      L.push("WHO: " + (r.who || t("missing")));
+      L.push("PMPH（" + t("pmphDraft") + "）: " + (r.pmph || t("missing")));
+      L.push("WFCMS: " + (r.wfcms || t("missing")));
+      L.push(t("convLink") + termLink(r));
+    }
+    L.push("", "————————");
+    e.msgs.forEach(function (m) {
+      L.push("", (m.r === "user" ? t("roleUser") : t("roleAssistant")) + "：", m.r === "assistant" ? plainReply(m.c) : m.c);
+    });
+    L.push("", "————————", t("chatDisclaimer"));
+    return L.join("\n") + "\n";
+  }
+  function exportConversation(id) {
+    var e = loadHistory().filter(function (x) { return x.id === id; })[0];
+    if (!e) return null;
+    var text = conversationText(e);
+    downloadFile("\ufeff" + text, t("convName") + "-" + (e.s || t("noTermGroup")).replace(/[\\/:*?"<>|;\s]+/g, "") + "-" + dateStamp() + ".txt", "text/plain;charset=utf-8");
+    showToast(t("convDone"));
+    return text;
+  }
+  function openBackup() {
+    openSettings();
+    $("backup-msg").textContent = "";
+    var sec = $("backup-title");
+    if (sec && sec.scrollIntoView) sec.scrollIntoView({ block: "start" });
   }
 
   /* ---------- 词条链接：地址栏 #t=编号；打开带编号的链接即定位到该词条 ---------- */
@@ -1233,6 +1381,14 @@
         del.setAttribute("aria-label", t("deleteItem"));
         del.title = t("deleteItem");
         del.textContent = "×";
+        var ex = document.createElement("button");
+        ex.type = "button";
+        ex.className = "hitem-del hitem-export";
+        ex.setAttribute("data-export", e.id);
+        ex.setAttribute("aria-label", t("convExport"));
+        ex.title = t("convExport");
+        ex.textContent = "⤓";
+        row.appendChild(ex);
         row.appendChild(del);
         sec.appendChild(row);
       });
@@ -1965,6 +2121,10 @@
       var key = el.getAttribute("data-i18n-placeholder");
       if (I18N[state.lang][key]) el.setAttribute("placeholder", I18N[state.lang][key]);
     });
+    document.querySelectorAll("[data-i18n-title]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n-title");
+      if (I18N[state.lang][key]) el.setAttribute("title", I18N[state.lang][key]);
+    });
     document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
       var key = el.getAttribute("data-i18n-aria");
       if (I18N[state.lang][key]) el.setAttribute("aria-label", I18N[state.lang][key]);
@@ -2141,6 +2301,13 @@
     $("btn-batch-favall").addEventListener("click", function () { if (lastShownList.length) favAll(lastShownList); });
     $("btn-batch-export").addEventListener("click", function () { if (lastShownList.length) exportFavs(lastShownList, t("batchExportName")); });
 
+    // 备份与换设备
+    $("btn-backup-export").addEventListener("click", exportBackup);
+    $("btn-backup-import").addEventListener("click", function () { $("backup-file").value = ""; $("backup-file").click(); });
+    $("backup-file").addEventListener("change", function () { importBackupFile($("backup-file").files && $("backup-file").files[0]); });
+    $("btn-history-backup").addEventListener("click", function () { closeHistoryPanel(); openBackup(); });
+    $("btn-fav-backup").addEventListener("click", openBackup);
+
     // 我的词表：切换只看收藏 / 导出表格
     $("btn-favs").addEventListener("click", function () { setFavView(!state.favView); });
     $("btn-export").addEventListener("click", function () { if (lastShownList.length) exportFavs(lastShownList); });
@@ -2162,6 +2329,8 @@
     $("history-list").addEventListener("click", function (e) {
       var del = e.target.closest("[data-del]");
       if (del) { deleteHistoryEntry(del.getAttribute("data-del")); return; }
+      var ex = e.target.closest("[data-export]");
+      if (ex) { exportConversation(ex.getAttribute("data-export")); return; }
       var op = e.target.closest("[data-open]");
       if (op) openHistoryEntry(op.getAttribute("data-open"));
     });

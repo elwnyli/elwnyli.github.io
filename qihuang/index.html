@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>岐黄 · 中医术语查证与对话</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g fill='%23fffdf8' stroke='%232a231c' stroke-width='1.8' stroke-linejoin='round'><path d='M16 14Q11 12 3 13V28Q11 27 16 29Z'/><path d='M16 14Q21 12 29 13V28Q21 27 16 29Z'/></g><g stroke='%232a231c' stroke-width='1.5' stroke-linecap='round' opacity='.6'><line x1='8' y1='16' x2='8' y2='25'/><line x1='12' y1='16' x2='12' y2='26'/><line x1='19.5' y1='18' x2='26' y2='17'/><line x1='19.5' y1='22.5' x2='26' y2='21.5'/></g><path d='M16 14C16 10 17 7 19 5' fill='none' stroke='%239e2b20' stroke-width='1.8' stroke-linecap='round'/><path d='M16.2 11C12 11 10 8.5 9.6 5.2C13 5.6 16 7.6 16.2 11z' fill='%239e2b20'/><path d='M17.4 7.6C19 4 22 2.8 25.2 3.6C23.8 6.6 20.8 8.2 17.4 7.6z' fill='%239e2b20'/></svg>">
-<link rel="stylesheet" href="style.css?v=batch-20261206">
+<link rel="stylesheet" href="style.css?v=gear-20261206">
 </head>
 <body>
 <header class="topbar">
@@ -36,11 +36,11 @@
       <button id="btn-theme" class="icon-btn" type="button" data-i18n-aria="ariaTheme">
         <svg class="lamp" viewBox="0 0 24 24" aria-hidden="true"><path class="lamp-flame" d="M12 3c2.2 2.8 2.2 5 0 6.8C9.8 8 9.8 5.8 12 3z"/><path d="M12 10v3"/><path d="M7 13.5h10l-1.6 3H8.6z"/><path d="M5 19h14"/></svg>
       </button>
-      <button id="btn-help" class="icon-btn" type="button" data-i18n-aria="ariaHelp">
+      <button id="btn-help" class="icon-btn" type="button" data-i18n-aria="ariaHelp" data-i18n-title="ariaHelp" title="使用帮助">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6"/><path d="M12 16.8v.2"/></svg>
       </button>
-      <button id="btn-settings" class="icon-btn" type="button" data-i18n-aria="ariaSettings">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
+      <button id="btn-settings" class="icon-btn" type="button" data-i18n-aria="ariaSettings" data-i18n-title="ariaSettings" title="打开设置">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.1 4.9 L10.5 2.3 L13.5 2.3 L13.9 4.9 L15.7 5.6 L17.8 4.1 L19.9 6.2 L18.4 8.3 L19.1 10.1 L21.7 10.5 L21.7 13.5 L19.1 13.9 L18.4 15.7 L19.9 17.8 L17.8 19.9 L15.7 18.4 L13.9 19.1 L13.5 21.7 L10.5 21.7 L10.1 19.1 L8.3 18.4 L6.2 19.9 L4.1 17.8 L5.6 15.7 L4.9 13.9 L2.3 13.5 L2.3 10.5 L4.9 10.1 L5.6 8.3 L4.1 6.2 L6.2 4.1 L8.3 5.6Z"/><circle cx="12" cy="12" r="3.2"/></svg>
       </button>
     </div>
   </div>
@@ -100,7 +100,10 @@
     </div>
     <div id="fav-bar" class="fav-bar hidden">
       <span data-i18n="favNote">词表只保存在本浏览器里，不会上传。</span>
-      <button id="btn-export" class="ghost-btn" type="button" data-i18n="exportCsv">导出表格</button>
+      <span class="fav-bar-btns">
+        <button id="btn-fav-backup" class="ghost-btn" type="button" data-i18n="backupShort">备份</button>
+        <button id="btn-export" class="ghost-btn" type="button" data-i18n="exportCsv">导出表格</button>
+      </span>
     </div>
     <p class="result-count" id="result-count" role="status"></p>
 
@@ -144,7 +147,10 @@
       <div id="history-list" class="history-list"></div>
       <div class="history-foot">
         <span data-i18n="historyNote">历史只保存在本浏览器里，不会上传；清除浏览器数据会一并删除。</span>
-        <button id="btn-history-clear" class="ghost-btn" type="button" data-i18n="clearHistory">清空历史</button>
+        <span class="history-foot-btns">
+          <button id="btn-history-backup" class="ghost-btn" type="button" data-i18n="backupShort">备份</button>
+          <button id="btn-history-clear" class="ghost-btn" type="button" data-i18n="clearHistory">清空历史</button>
+        </span>
       </div>
     </div>
 
@@ -268,11 +274,20 @@
       <button id="btn-clear-key" class="ghost-btn" type="button" data-i18n="clearKey">清除密钥</button>
     </div>
     <p id="settings-msg" class="settings-msg" role="status"></p>
+
+    <h3 id="backup-title" class="section-title" data-i18n="backupTitle">备份与换设备</h3>
+    <p class="setting-note" data-i18n="backupNote">「我的词表」和「查询历史」只存在本浏览器里。</p>
+    <div class="setting-actions">
+      <button id="btn-backup-export" class="ghost-btn" type="button" data-i18n="backupExport">导出备份</button>
+      <button id="btn-backup-import" class="ghost-btn" type="button" data-i18n="backupImport">导入备份</button>
+      <input id="backup-file" type="file" accept=".json,application/json" hidden>
+    </div>
+    <p id="backup-msg" class="settings-msg" role="status"></p>
   </div>
 </div>
 
 <script src="data.js"></script>
 <script src="ipa.js"></script>
-<script src="app.js?v=batch-20261206"></script>
+<script src="app.js?v=gear-20261206"></script>
 </body>
 </html>
