@@ -92,6 +92,12 @@
       clearKey: "清除密钥",
       keyCleared: "已清除密钥。",
       foot1: "数据来源：梁昊、吴佳泽、段伦慧、彭清华、胡志希、周小青《中英对照中医药术语数据集》，《中国科学数据》2021, 6(3)。数据论文 DOI：10.11922/csdata.2021.0009.zh；数据 DOI：10.11922/sciencedb.j00001.00213（现行解析指向 10.57760/sciencedb.j00001.00213，二者经 doi.org 301 重定向关联，2026-09-29 实测）。",
+      ipa: "音标",
+      ipaMissing: "未收录",
+      ipaUK: "英",
+      ipaNone: "这一行没有需要标音的英文词。",
+      ipaNoData: "音标表未载入。",
+      ipaNote: "音标：常见词取自 ipa-dict 美式音标（MIT 许可，源自 CMU 发音词典），生僻词补自英文维基词典 Wiktionary（CC BY-SA 4.0），已统一写法；少数复数、-ed、-ing 形式按原形推导；标「英」的只查到英式读音。虚词与 BL、GB 等穴位代码不标。音标表按 CC BY-SA 4.0 提供，仅供参考。",
       foot2: "说明：PMPH 对应资料为《中医英语术语（内部草案）》，非正式出版标准；字段对应关系依据数据论文说明（WHO / PMPH / WFCMS 依次对应第 1–3 个英文译名列）。某来源列为空仅表示本数据集中无该记录，不代表原始出版物未收录该术语。",
       ariaLang: "切换界面语言",
       ariaTheme: "切换明暗主题",
@@ -221,6 +227,12 @@
       clearKey: "Clear key",
       keyCleared: "Key cleared.",
       foot1: "Data source: Liang Hao, Wu Jiaze, Duan Lunhui, Peng Qinghua, Hu Zhixi, Zhou Xiaoqing, 'A dataset of Chinese-English terminology of Traditional Chinese Medicine', China Scientific Data 2021, 6(3). Paper DOI: 10.11922/csdata.2021.0009.zh; Data DOI: 10.11922/sciencedb.j00001.00213 (currently resolving to 10.57760/sciencedb.j00001.00213; the two are linked by a 301 redirect via doi.org, verified 2026-09-29).",
+      ipa: "IPA",
+      ipaMissing: "not found",
+      ipaUK: "UK",
+      ipaNone: "No English words to transcribe in this line.",
+      ipaNoData: "Pronunciation table not loaded.",
+      ipaNote: "Pronunciation: common words from ipa-dict General American (MIT licence, derived from the CMU Pronouncing Dictionary); rarer words from English Wiktionary (CC BY-SA 4.0), normalized; a few plural, -ed and -ing forms are derived from the base form; entries marked UK have only a British pronunciation. Function words and acupoint codes such as BL or GB are skipped. The table is provided under CC BY-SA 4.0, for reference only.",
       foot2: "Note: PMPH corresponds to the 'internal draft' of English terminology of Chinese medicine, not a formally published standard. Column-source mapping follows the dataset paper (WHO / PMPH / WFCMS correspond to the 1st–3rd English name columns in that order). An empty source field only means the record is absent from this dataset, not that the original publication lacks the term.",
       ariaLang: "Switch UI language",
       ariaTheme: "Toggle light/dark theme",
@@ -411,7 +423,8 @@
         (s.draft ? ' <span class="draft">' + esc(t("pmphDraft")) + "</span>" : "") + "</span>";
       if (!v) return '<div class="src-row">' + tag + '<span class="src-missing">— ' + esc(t("missing")) + "</span><span></span></div>";
       return '<div class="src-row">' + tag + '<span class="src-en">' + esc(v) + "</span>" +
-        '<button type="button" class="copy-btn" data-copy="' + esc(v) + '">' + esc(t("copy")) + "</button></div>";
+        '<span class="row-acts"><button type="button" class="copy-btn ipa-btn" aria-expanded="false" data-ipa="' + esc(v) + '">' + esc(t("ipa")) + "</button>" +
+        '<button type="button" class="copy-btn" data-copy="' + esc(v) + '">' + esc(t("copy")) + "</button></span></div>";
     }).join("") + "</div>";
   }
 
@@ -540,6 +553,72 @@
     return svg;
   }
 
+  /* ---------- 音标：按词查 ipa.js（离线表）；切词规则与 tools/build_ipa.py 一致 ---------- */
+  var IPA_STOP = {};
+  "a an and the of to in on at by for or with from as into is are be not its it this that than which".split(" ").forEach(function (w) { IPA_STOP[w] = true; });
+  function ipaWords(text) {
+    var out = [], seen = {};
+    (String(text).match(/[A-Za-z][A-Za-z']*/g) || []).forEach(function (tok) {
+      tok = tok.replace(/^'+|'+$/g, "");
+      if (!tok) return;
+      if (tok.length <= 4 && tok === tok.toUpperCase()) return;   // BL、GB、TCM 等缩写
+      var w = tok.toLowerCase();
+      if (/'s$/.test(w)) w = w.slice(0, -2);
+      if (IPA_STOP[w] || w.length < 2 || seen[w]) return;
+      seen[w] = true;
+      out.push(w);
+    });
+    return out;
+  }
+  function ipaLineNode(text) {
+    var line = document.createElement("div");
+    line.className = "ipa-line";
+    if (typeof IPA === "undefined") { line.textContent = t("ipaNoData"); return line; }
+    var words = ipaWords(text);
+    if (!words.length) { line.textContent = t("ipaNone"); return line; }
+    words.forEach(function (w) {
+      var item = document.createElement("span");
+      item.className = "ipa-item";
+      var word = document.createElement("span");
+      word.className = "ipa-word";
+      word.textContent = w;
+      item.appendChild(word);
+      var p = Object.prototype.hasOwnProperty.call(IPA, w) ? IPA[w] : null;
+      if (!p) {
+        var miss = document.createElement("span");
+        miss.className = "ipa-miss";
+        miss.textContent = t("ipaMissing");
+        item.appendChild(miss);
+      } else {
+        if (p.indexOf("英 ") === 0) {
+          var uk = document.createElement("span");
+          uk.className = "ipa-uk";
+          uk.textContent = t("ipaUK");
+          item.appendChild(uk);
+          p = p.slice(2);
+        }
+        var sym = document.createElement("span");
+        sym.className = "ipa-sym";
+        sym.textContent = "/" + p + "/";
+        item.appendChild(sym);
+      }
+      line.appendChild(item);
+    });
+    return line;
+  }
+  function toggleIpa(btn) {
+    var row = btn.closest(".src-row");
+    if (!row) return;
+    var next = row.nextElementSibling;
+    if (next && next.classList.contains("ipa-line")) {
+      next.parentNode.removeChild(next);
+      btn.setAttribute("aria-expanded", "false");
+      return;
+    }
+    row.parentNode.insertBefore(ipaLineNode(btn.getAttribute("data-ipa")), row.nextSibling);
+    btn.setAttribute("aria-expanded", "true");
+  }
+
   function sourceListNode(r) {
     var list = document.createElement("div");
     list.className = "src-list";
@@ -565,12 +644,22 @@
         val.className = "src-en";
         val.textContent = v;
         row.appendChild(val);
+        var acts = document.createElement("span");
+        acts.className = "row-acts";
+        var ib = document.createElement("button");
+        ib.type = "button";
+        ib.className = "copy-btn ipa-btn";
+        ib.setAttribute("aria-expanded", "false");
+        ib.setAttribute("data-ipa", v);
+        ib.textContent = t("ipa");
+        acts.appendChild(ib);
         var btn = document.createElement("button");
         btn.type = "button";
         btn.className = "copy-btn";
         btn.setAttribute("data-copy", v);
         btn.textContent = t("copy");
-        row.appendChild(btn);
+        acts.appendChild(btn);
+        row.appendChild(acts);
       } else {
         val.className = "src-missing";
         val.textContent = "— " + t("missing");
@@ -1112,6 +1201,8 @@
 
     // 结果卡片：复制译名，或点卡片 / 按钮加入对话
     $("results").addEventListener("click", function (e) {
+      var ip = e.target.closest("[data-ipa]");
+      if (ip) { toggleIpa(ip); return; }
       var cp = e.target.closest("[data-copy]");
       if (cp) { copyText(cp.getAttribute("data-copy")); return; }
       var btn = e.target.closest("[data-detail]");
@@ -1123,6 +1214,8 @@
     // 聊天面板：新对话 / 收起或移除词条 / 复制 / 重试
     $("btn-new-chat").addEventListener("click", clearChat);
     $("chat-context").addEventListener("click", function (e) {
+      var ip = e.target.closest("[data-ipa]");
+      if (ip) { toggleIpa(ip); return; }
       var cp = e.target.closest("[data-copy]");
       if (cp) { copyText(cp.getAttribute("data-copy")); return; }
       if (e.target.closest('[data-action="clear-term"]')) { clearTerm(); return; }

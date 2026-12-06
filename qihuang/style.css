@@ -145,6 +145,14 @@ html[data-theme="dark"] .lamp .lamp-flame { fill: none; stroke: currentColor; }
 .src-missing { color: var(--dim); font-style: italic; font-size: 0.85rem; }
 .copy-btn { border: none; background: transparent; color: var(--dim); font-size: 0.72rem; cursor: pointer; padding: 0 2px; }
 .copy-btn:hover { color: var(--zhu); text-decoration: underline; }
+.row-acts { display: inline-flex; gap: 6px; white-space: nowrap; }
+.ipa-btn[aria-expanded="true"] { color: var(--zhu); }
+.ipa-line { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 2px 0 6px; padding: 5px 10px; border-left: 2px solid var(--line); background: var(--bg); border-radius: 0 6px 6px 0; font-size: 0.8rem; color: var(--dim); }
+.ipa-item { display: inline-flex; align-items: baseline; gap: 5px; }
+.ipa-word { font-family: var(--serif-en); color: var(--ink); }
+.ipa-sym { font-family: "Charis SIL", "Doulos SIL", "Lucida Sans Unicode", "Arial Unicode MS", var(--serif-en); color: var(--zhu); letter-spacing: 0.02em; }
+.ipa-uk { font-size: 0.66rem; border: 1px solid var(--line); border-radius: 3px; padding: 0 3px; }
+.ipa-miss { font-size: 0.72rem; font-style: italic; }
 .card-foot { display: flex; justify-content: flex-end; margin-top: 6px; }
 .btn-detail { background: transparent; border: 1px solid var(--line); border-radius: 7px; color: var(--zhu); font-size: 0.78rem; padding: 2px 10px; cursor: pointer; }
 .btn-detail:hover { border-color: var(--zhu); }
