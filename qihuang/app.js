@@ -24,6 +24,7 @@
     theme: localStorage.getItem("qh_theme") || "light",
     query: "",
     category: "",
+    favView: false,   // 检索区是否只看「我的词表」
   };
   var chat = {
     messages: [],   // {role:'user'|'assistant'|'notice'|'error'|'context', content, term?}
@@ -77,6 +78,23 @@
       clearHistoryConfirm: "确定清空全部历史记录吗？清空后无法恢复。",
       deleteItem: "删除这条记录",
       ariaHistory: "查询历史",
+      copyLink: "复制链接",
+      linkCopied: "已复制词条链接",
+      linkBad: "链接里的词条在本数据集中找不到。",
+      fav: "收藏",
+      faved: "已收藏",
+      favAdded: "已录入我的词表",
+      favRemoved: "已移出我的词表",
+      stamp: "已录",
+      myList: "我的词表",
+      favCount: function (n, total) { return n === total ? "我的词表共 " + total + " 条" : "我的词表中匹配 " + n + " 条（共 " + total + " 条）"; },
+      favEmpty: "我的词表还是空的。在词条卡上点「收藏」即可加入。",
+      favNoMatch: "我的词表里没有符合的词条。",
+      favNote: "词表只保存在本浏览器里，不会上传。",
+      exportCsv: "导出表格",
+      exported: function (n) { return "已导出 " + n + " 条"; },
+      exportHead: ["简体", "繁体", "拼音", "类别", "WHO", "PMPH（内部草案）", "WFCMS", "数据集英文释义", "收藏时间", "词条链接"],
+      exportName: "岐黄-我的词表",
       helpSearch: "检索",
       helpChat: "对话",
       helpSource: "来源记录与批注",
@@ -87,7 +105,7 @@
       askAbout: "围绕此术语提问",
       searchTitle: "术语检索",
       searchPlaceholder: "输入简体/繁体、拼音或英文检索，如：经络 / jing luo / liver fire",
-      hint: "支持简体、繁体中文、拼音（可省略声调）与英文检索；三个英文译名来源分列显示，并可从结果卡片加入对话。",
+      hint: "支持简体、繁体中文、拼音（可省略声调）与英文检索；三个英文译名来源分列显示，并可从结果卡片加入对话。\n点「收藏」可把词条收进「我的词表」，在那里可导出成表格；点「复制链接」可把词条发给别人，对方打开即定位到该词条。",
       allCategories: "全部类别",
       noInput: "输入关键词开始检索，或从类别筛选。",
       noResult: "本数据集中未检得此条。",
@@ -264,6 +282,23 @@
       clearHistoryConfirm: "Clear all history? This cannot be undone.",
       deleteItem: "Delete this record",
       ariaHistory: "Query history",
+      copyLink: "Copy link",
+      linkCopied: "Term link copied",
+      linkBad: "The term in this link is not in this dataset.",
+      fav: "Save",
+      faved: "Saved",
+      favAdded: "Added to My list",
+      favRemoved: "Removed from My list",
+      stamp: "已录",
+      myList: "My list",
+      favCount: function (n, total) { return n === total ? total + " term(s) in My list" : n + " match(es) in My list (of " + total + ")"; },
+      favEmpty: "My list is empty. Click Save on a term card to add it.",
+      favNoMatch: "No matching terms in My list.",
+      favNote: "My list is kept only in this browser and never uploaded.",
+      exportCsv: "Export CSV",
+      exported: function (n) { return n + " term(s) exported"; },
+      exportHead: ["Simplified", "Traditional", "Pinyin", "Category", "WHO", "PMPH (internal draft)", "WFCMS", "Dataset English interpretation", "Saved at", "Term link"],
+      exportName: "qihuang-my-list",
       helpSearch: "Search",
       helpChat: "Chat",
       helpSource: "Source records and notes",
@@ -274,7 +309,7 @@
       askAbout: "Ask about this term",
       searchTitle: "Term Search",
       searchPlaceholder: "Search by Chinese, pinyin, or English, e.g. 经络 / jing luo / liver fire",
-      hint: "Search by Simplified/Traditional Chinese, pinyin (tones optional), or English. The three English name sources are listed separately and can be added to the chat.",
+      hint: "Search by Simplified/Traditional Chinese, pinyin (tones optional), or English. The three English name sources are listed separately and can be added to the chat.\nClick Save to add a term to My list, which can be exported as a spreadsheet; click Copy link to share a term — the link opens straight to it.",
       allCategories: "All categories",
       noInput: "Type a keyword to search, or filter by category.",
       noResult: "No matching record in this dataset.",
@@ -418,6 +453,7 @@
   /* ---------- 检索（完全匹配排在最前） ---------- */
   var PINYIN_INDEX = TERMS.map(function (r) { return normalizePinyin(r.p); });
   var MAX_SHOW = 200;
+  var lastShownList = [];   // 当前检索区列出的全部词条（不受 200 条显示上限影响），供导出用
 
   function search(q) {
     if (!q) return null;
@@ -535,36 +571,154 @@
     }).join("") + "</div>";
   }
 
+  /* ---------- 我的词表（收藏）：只存词条编号与收藏时间，存在本浏览器 localStorage ---------- */
+  var TERM_BY_ID = {};
+  TERMS.forEach(function (r) { TERM_BY_ID[r.id] = r; });
+  var FAV_KEY = "qh_fav_v1";
+  function loadFavs() {
+    try {
+      var list = JSON.parse(localStorage.getItem(FAV_KEY) || "[]");
+      return Array.isArray(list) ? list.filter(function (f) { return f && typeof f.id === "string" && TERM_BY_ID[f.id]; }) : [];
+    } catch (e) { return []; }
+  }
+  function favSet() {
+    var set = {};
+    loadFavs().forEach(function (f) { set[f.id] = f; });
+    return set;
+  }
+  function isFav(id) { return !!favSet()[id]; }
+  function toggleFav(id) {
+    if (!TERM_BY_ID[id]) return;
+    var list = loadFavs();
+    var had = list.some(function (f) { return f.id === id; });
+    if (had) list = list.filter(function (f) { return f.id !== id; });
+    else list.unshift({ id: id, at: Date.now() });
+    try { localStorage.setItem(FAV_KEY, JSON.stringify(list)); } catch (e) { showToast(t("copyFail")); return; }
+    showToast(had ? t("favRemoved") : t("favAdded"));
+    if (state.favView) renderResults(); else markFavCards();
+    if (!had) {   // 新收藏的卡片盖一下印
+      var card = document.querySelector('#results .term-card[data-id="' + id.replace(/["\\]/g, "") + '"]');
+      if (card) card.classList.add("stamping");
+    }
+    updateFavButton();
+    renderContextBar();
+  }
+  function markFavCards() {
+    var set = favSet();
+    Array.prototype.forEach.call(document.querySelectorAll("#results .term-card"), function (c) {
+      var on = !!set[c.getAttribute("data-id")];
+      c.classList.toggle("is-fav", on);
+      var b = c.querySelector("[data-fav]");
+      if (b) { b.textContent = on ? t("faved") : t("fav"); b.setAttribute("aria-pressed", on ? "true" : "false"); }
+    });
+  }
+  function updateFavButton() {
+    var n = loadFavs().length;
+    $("fav-count").textContent = n ? String(n) : "";
+    $("btn-favs").setAttribute("aria-pressed", state.favView ? "true" : "false");
+  }
+  function setFavView(on) {
+    state.favView = !!on;
+    updateFavButton();
+    renderResults();
+  }
+  function csvCell(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+  function exportFavs(list) {
+    var set = favSet();
+    var rows = [t("exportHead")];
+    list.forEach(function (r) {
+      var f = set[r.id];
+      var d = f ? new Date(f.at) : null;
+      rows.push([r.s, r.t, r.p, r.cn + (r.cc ? " / " + r.cc : ""),
+        r.who || t("missing"), r.pmph || t("missing"), r.wfcms || t("missing"), r.ei || t("missing"),
+        d ? d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) : "",
+        termLink(r)]);
+    });
+    var csv = "﻿" + rows.map(function (row) { return row.map(csvCell).join(","); }).join("\r\n") + "\r\n";
+    var now = new Date();
+    var name = t("exportName") + "-" + now.getFullYear() + pad2(now.getMonth() + 1) + pad2(now.getDate()) + ".csv";
+    var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    showToast(t("exported")(list.length));
+    return csv;
+  }
+
+  /* ---------- 词条链接：地址栏 #t=编号；打开带编号的链接即定位到该词条 ---------- */
+  function pageBase() { return location.href.split(/[?#]/)[0]; }
+  function termLink(r) { return pageBase() + "#t=" + encodeURIComponent(r.id); }
+  var linkReady = false;   // 启动时先读链接里的编号，读完之前不改地址栏
+  function syncHash() {
+    if (!linkReady) return;
+    var want = chat.term ? "#t=" + encodeURIComponent(chat.term.id) : "";
+    if ((location.hash || "") === want) return;
+    try { history.replaceState(null, "", location.pathname + location.search + want); } catch (e) {}
+  }
+  function openFromLink() {
+    var m = /^#t=([^&]*)/.exec(location.hash || "");
+    if (!m) return;
+    var id;
+    try { id = decodeURIComponent(m[1]); } catch (e) { id = ""; }
+    var r = TERM_BY_ID[id];
+    if (!r) { showToast(t("linkBad")); syncHash(); return; }
+    state.favView = false;
+    state.category = "";
+    $("category-select").value = "";
+    $("search-input").value = r.s;
+    state.query = r.s;
+    updateFavButton();
+    renderResults();
+    selectTerm(r.id, true);
+  }
+
   function renderResults() {
     var results = $("results");
     var emptyState = $("empty-state");
     var countEl = $("result-count");
     results.innerHTML = "";
 
-    var list = state.query ? search(state.query) : null;
+    var favs = state.favView ? loadFavs() : null;
+    var list;
+    if (favs) {
+      var inFav = favSet();
+      list = state.query ? (search(state.query) || []).filter(function (r) { return inFav[r.id]; })
+        : favs.map(function (f) { return TERM_BY_ID[f.id]; });
+    } else {
+      list = state.query ? search(state.query) : null;
+    }
     if (state.category) {
       list = (list || TERMS).filter(function (r) { return r.cn === state.category; });
     }
+    $("fav-bar").classList.toggle("hidden", !favs);
+    $("btn-export").disabled = !(list && list.length);
+    lastShownList = list || [];
 
-    if (!state.query && !state.category) {
+    if (!favs && !state.query && !state.category) {
       countEl.textContent = "";
       emptyState.textContent = t("noInput");
       emptyState.classList.remove("hidden");
       return;
     }
     if (!list || list.length === 0) {
-      countEl.textContent = t("resultCount")(0, TERMS.length);
-      emptyState.textContent = t("noResult");
+      countEl.textContent = favs ? (favs.length ? t("favCount")(0, favs.length) : "") : t("resultCount")(0, TERMS.length);
+      emptyState.textContent = favs ? (favs.length ? t("favNoMatch") : t("favEmpty")) : t("noResult");
       emptyState.classList.remove("hidden");
       return;
     }
-    countEl.textContent = t("resultCount")(list.length, TERMS.length);
+    countEl.textContent = favs ? t("favCount")(list.length, favs.length) : t("resultCount")(list.length, TERMS.length);
     emptyState.classList.add("hidden");
 
+    var favOn = favs ? inFav : favSet();
     var shown = list.slice(0, MAX_SHOW);
     results.innerHTML = shown.map(function (r) {
       var sel = chat.term && chat.term.id === r.id;
-      var h = '<article class="term-card' + (sel ? " is-selected" : "") + '" data-id="' + esc(r.id) + '">';
+      var fav = !!favOn[r.id];
+      var h = '<article class="term-card' + (sel ? " is-selected" : "") + (fav ? " is-fav" : "") + '" data-id="' + esc(r.id) + '">';
       h += '<div class="term-head">';
       h += '<span class="term-zh">' + esc(r.s) + "</span>";
       if (r.t && r.t !== r.s) h += '<span class="term-zh-trad">' + esc(r.t) + "</span>";
@@ -573,7 +727,10 @@
       h += '<span class="term-cat">' + iconSvg(iconKey(r.cn), "cat-icon") + esc(r.cn) + "</span>";
       h += "</div>";
       h += sourceRowsHtml(r);
-      h += '<div class="card-foot"><button class="btn-detail" type="button" data-detail="' + esc(r.id) + '">' + esc(t("askAbout")) + "</button></div>";
+      h += '<div class="card-foot"><span class="fav-stamp" aria-hidden="true">' + esc(t("stamp")) + "</span>" +
+        '<button class="btn-mini" type="button" data-fav="' + esc(r.id) + '" aria-pressed="' + (fav ? "true" : "false") + '">' + esc(fav ? t("faved") : t("fav")) + "</button>" +
+        '<button class="btn-mini" type="button" data-link="' + esc(r.id) + '">' + esc(t("copyLink")) + "</button>" +
+        '<button class="btn-detail" type="button" data-detail="' + esc(r.id) + '">' + esc(t("askAbout")) + "</button></div>";
       h += "</article>";
       return h;
     }).join("");
@@ -841,8 +998,8 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.classList.add("hidden"); }, 1800);
   }
-  function copyText(text) {
-    function done() { showToast(t("copied") + (text.length > 40 ? "" : "：" + text)); }
+  function copyText(text, okMsg) {
+    function done() { showToast(okMsg || (t("copied") + (text.length > 40 ? "" : "：" + text))); }
     function fallback() {
       try {
         var ta = document.createElement("textarea");
@@ -1147,6 +1304,7 @@
     var bar = $("chat-context");
     bar.innerHTML = "";
     bar.classList.toggle("collapsed", !!chat.ctxCollapsed);
+    syncHash();
     if (!chat.term) { bar.classList.add("hidden"); updateTabLabel(); return; }
     var r = chat.term;
     var top = document.createElement("div");
@@ -1161,6 +1319,20 @@
     top.appendChild(meta);
     var acts = document.createElement("span");
     acts.className = "ctx-actions";
+    var faved = isFav(r.id);
+    var fb = document.createElement("button");
+    fb.type = "button";
+    fb.className = "ghost-btn ctx-fav" + (faved ? " on" : "");
+    fb.setAttribute("data-action", "fav");
+    fb.setAttribute("aria-pressed", faved ? "true" : "false");
+    fb.textContent = faved ? t("faved") : t("fav");
+    acts.appendChild(fb);
+    var lk = document.createElement("button");
+    lk.type = "button";
+    lk.className = "ghost-btn";
+    lk.setAttribute("data-action", "copy-link");
+    lk.textContent = t("copyLink");
+    acts.appendChild(lk);
     var tog = document.createElement("button");
     tog.type = "button";
     tog.className = "ghost-btn";
@@ -1216,14 +1388,14 @@
   }
 
   /* ---------- 聊天：选择词条 / 清空 ---------- */
-  function selectTerm(id) {
+  function selectTerm(id, noFocus) {
     var r = TERMS.filter(function (x) { return x.id === id; })[0];
     if (!r) return;
     if (chat.term && chat.term.id === r.id) {
       // 点的就是当前词条：不打断正在进行的对话
       markSelectedCard();
       setView("chat");
-      $("chat-input").focus();
+      if (!noFocus) $("chat-input").focus();
       return;
     }
     // 换了词条：上一段对话已自动存入历史，这里开一段新对话
@@ -1233,7 +1405,7 @@
     renderMessages();
     setStatus("");
     setView("chat");
-    $("chat-input").focus();
+    if (!noFocus) $("chat-input").focus();   // 从链接打开时不弹出手机键盘
   }
 
   function clearTerm() {
@@ -1543,11 +1715,21 @@
       if (ip) { toggleIpa(ip); return; }
       var cp = e.target.closest("[data-copy]");
       if (cp) { copyText(cp.getAttribute("data-copy")); return; }
+      var fv = e.target.closest("[data-fav]");
+      if (fv) { toggleFav(fv.getAttribute("data-fav")); return; }
+      var lk = e.target.closest("[data-link]");
+      if (lk) { var lr = TERM_BY_ID[lk.getAttribute("data-link")]; if (lr) copyText(termLink(lr), t("linkCopied")); return; }
       var btn = e.target.closest("[data-detail]");
       if (btn) { selectTerm(btn.getAttribute("data-detail")); return; }
       var card = e.target.closest(".term-card");
       if (card && !(window.getSelection && String(window.getSelection()).length)) selectTerm(card.getAttribute("data-id"));
     });
+
+    // 我的词表：切换只看收藏 / 导出表格
+    $("btn-favs").addEventListener("click", function () { setFavView(!state.favView); });
+    $("btn-export").addEventListener("click", function () { if (lastShownList.length) exportFavs(lastShownList); });
+    // 词条链接：同一页面里改了地址栏的 #t=编号 时也跟着定位
+    window.addEventListener("hashchange", openFromLink);
 
     // 聊天面板：新对话 / 收起或移除词条 / 复制 / 重试
     $("btn-new-chat").addEventListener("click", clearChat);
@@ -1572,6 +1754,8 @@
       if (ip) { toggleIpa(ip); return; }
       var cp = e.target.closest("[data-copy]");
       if (cp) { copyText(cp.getAttribute("data-copy")); return; }
+      if (e.target.closest('[data-action="fav"]')) { if (chat.term) toggleFav(chat.term.id); return; }
+      if (e.target.closest('[data-action="copy-link"]')) { if (chat.term) copyText(termLink(chat.term), t("linkCopied")); return; }
       if (e.target.closest('[data-action="clear-term"]')) { clearTerm(); return; }
       if (e.target.closest('[data-action="toggle-term"]')) { chat.ctxCollapsed = !chat.ctxCollapsed; renderContextBar(); }
     });
@@ -1662,5 +1846,8 @@
   applyI18n();
   applyTheme();
   setView("search");
+  updateFavButton();
+  linkReady = true;
+  openFromLink();
   if (!localStorage.getItem("qh_intro_seen")) openHelp();
 })();

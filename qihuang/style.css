@@ -187,6 +187,26 @@ html[data-theme="dark"] .lamp .lamp-flame { fill: none; stroke: currentColor; }
 .card-foot { display: flex; justify-content: flex-end; margin-top: 6px; }
 .btn-detail { background: transparent; border: 1px solid var(--line); border-radius: 7px; color: var(--zhu); font-size: 0.78rem; padding: 2px 10px; cursor: pointer; }
 .btn-detail:hover { border-color: var(--zhu); }
+/* 收藏与词条链接 */
+.card-foot { align-items: center; gap: 6px; }
+.btn-mini { background: transparent; border: none; color: var(--dim); font-size: 0.76rem; padding: 2px 6px; cursor: pointer; border-radius: 6px; }
+.btn-mini:hover { color: var(--zhu); text-decoration: underline; }
+.btn-mini[aria-pressed="true"] { color: var(--zhu); font-weight: 600; }
+/* 朱红小印「已录」：收藏后盖在卡片左下 */
+.fav-stamp { display: none; margin-right: auto; width: 30px; height: 30px; border: 1.8px solid var(--zhu); color: var(--zhu); border-radius: 4px;
+  font-family: var(--serif-zh); font-weight: 800; font-size: 0.66rem; line-height: 1.05; writing-mode: vertical-rl; letter-spacing: 1px;
+  align-items: center; justify-content: center; transform: rotate(-8deg); opacity: 0.85; }
+.term-card.is-fav .fav-stamp { display: inline-flex; }
+.term-card.stamping .fav-stamp { animation: press 0.35s ease-out; }
+@keyframes press { 0% { transform: rotate(-8deg) scale(1.5); opacity: 0; } 100% { transform: rotate(-8deg) scale(1); opacity: 0.85; } }
+.fav-list-btn { display: inline-flex; align-items: center; gap: 5px; }
+.fav-list-btn[aria-pressed="true"] { border-color: var(--zhu); color: var(--zhu); background: var(--zhu-soft); }
+.fav-seal { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border: 1.3px solid var(--zhu); color: var(--zhu); border-radius: 3px; font-family: var(--serif-zh); font-size: 0.62rem; font-weight: 800; line-height: 1; }
+.fav-count { font-size: 0.72rem; color: var(--dim); }
+.fav-count:empty { display: none; }
+.fav-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 6px 10px; border: 1px dashed var(--line); border-radius: 9px; font-size: 0.74rem; color: var(--dim); }
+.fav-bar .ghost-btn { font-size: 0.78rem; padding: 3px 10px; white-space: nowrap; }
+.ctx-fav.on { border-color: var(--zhu); color: var(--zhu); }
 .empty-state { color: var(--dim); text-align: center; padding: 32px 0; font-family: var(--serif-zh); }
 
 /* 牌记式出处 */
@@ -313,4 +333,5 @@ html[data-theme="dark"] .lamp .lamp-flame { fill: none; stroke: currentColor; }
 @media (prefers-reduced-motion: reduce) {
   .pending .beam { animation: none; }
   .term-card { transition: none; }
+  .term-card.stamping .fav-stamp { animation: none; }
 }
